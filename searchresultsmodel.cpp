@@ -1,6 +1,34 @@
 #include "searchresultsmodel.h"
-#include <QFileInfo>
-#include <QLocale>
+#include <QDateTime>
+
+// Funzione helper per formattare la dimensione in formato leggibile (KB, MB, GB)
+static QString formatFileSize(qint64 bytes)
+{
+    if (bytes <= 0) {
+        return QStringLiteral("0 B");
+    }
+
+    const double bytesD = static_cast<double>(bytes);
+    const double KB = 1024.0;
+    const double MB = KB * 1024.0;
+    const double GB = MB * 1024.0;
+    const double TB = GB * 1024.0;
+
+    if (bytesD < KB) {
+        return QString::number(bytes) + QStringLiteral(" B");
+    }
+    if (bytesD < MB) {
+        return QString::number(bytesD / KB, 'f', 2) + QStringLiteral(" KB");
+    }
+    if (bytesD < GB) {
+        return QString::number(bytesD / MB, 'f', 2) + QStringLiteral(" MB");
+    }
+    if (bytesD < TB) {
+        return QString::number(bytesD / GB, 'f', 2) + QStringLiteral(" GB");
+    }
+
+    return QString::number(bytesD / TB, 'f', 2) + QStringLiteral(" TB");
+}
 
 SearchResultsModel::SearchResultsModel(QObject *parent)
     : QAbstractTableModel(parent)
@@ -23,7 +51,6 @@ int SearchResultsModel::columnCount(const QModelIndex &parent) const
     return ColumnCount;
 }
 
-// IMPLEMENTAZIONE DI data()
 QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid())
@@ -34,30 +61,43 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
 
     const FileItem &item = m_items.at(index.row());
 
-    // Gestione della visualizzazione del testo nella tabella
+    // 1. Testo da mostrare nella vista
     if (role == Qt::DisplayRole) {
         switch (index.column()) {
         case NameColumn:
             return item.name;
         case PathColumn:
             return item.path;
-        case SizeColumn:
-            // Formattazione della dimensione leggibile (es. "1.2 MB")
-            return QLocale().formattedDataSize(item.size);
-        case ModifiedColumn:
-            return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
-        case CreatedColumn:
-            return item.created.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
         case TypeColumn:
             return item.type;
         case ExtensionColumn:
             return item.extension;
+        case SizeColumn:
+            return formatFileSize(item.size); // Ora viene chiamato per l'indice colonna 4!
+        case ModifiedColumn:
+            return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
+        case CreatedColumn:
+            return item.created.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
         default:
             return QVariant();
         }
     }
 
-    // Allineamento del testo: i numeri a destra, il testo a sinistra
+    // 2. Dati grezzi per ordinamento o Delegate (es. QSortFilterProxyModel)
+    if (role == Qt::UserRole || role == Qt::EditRole) {
+        switch (index.column()) {
+        case SizeColumn:
+            return item.size; // Restituisce il valore qint64 grezzo
+        case ModifiedColumn:
+            return item.modified;
+        case CreatedColumn:
+            return item.created;
+        default:
+            return QVariant();
+        }
+    }
+
+    // 3. Allineamento del testo (destra per i numeri, sinistra per il testo)
     if (role == Qt::TextAlignmentRole) {
         if (index.column() == SizeColumn) {
             return static_cast<int>(Qt::AlignRight | Qt::AlignVCenter);
@@ -72,13 +112,13 @@ QVariant SearchResultsModel::headerData(int section, Qt::Orientation orientation
 {
     if (orientation == Qt::Horizontal && role == Qt::DisplayRole) {
         switch (section) {
-        case NameColumn:      return tr("Name");
-        case PathColumn:      return tr("Path");
-        case SizeColumn:      return tr("Size");
-        case ModifiedColumn:  return tr("Date Modified");
-        case CreatedColumn:   return tr("Date Created");
-        case TypeColumn:      return tr("Type");
-        case ExtensionColumn: return tr("Extension");
+        case NameColumn:      return tr("Nome");
+        case PathColumn:      return tr("Percorso");
+        case TypeColumn:      return tr("Tipo");
+        case ExtensionColumn: return tr("Estensione");
+        case SizeColumn:      return tr("Dimensione");
+        case ModifiedColumn:  return tr("Data Modifica");
+        case CreatedColumn:   return tr("Data Creazione");
         default:              return QVariant();
         }
     }

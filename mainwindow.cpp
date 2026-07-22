@@ -76,32 +76,35 @@ void MainWindow::onSearchRequested()
     m_locateRunner->startSearch(pattern, true);
 }
 
+#include <QDebug> // Utility per stampare messaggi di controllo in console
+
 void MainWindow::onResultFound(const QString &filePath)
 {
-    QFileInfo fileInfo(filePath);
-    static QMimeDatabase mimeDb; // Istanza statica per evitare di ricrearla ogni volta
+    // Rimuoviamo eventuali spazi o caratteri di a capo (\n) alla fine della stringa
+    QString cleanPath = filePath.trimmed();
+
+    QFileInfo fileInfo(cleanPath);
+
+    // Se il file non esiste o il percorso non è valido, logghiamo un avviso
+    if (!fileInfo.exists()) {
+        qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << cleanPath;
+    }
+
     FileItem item;
     item.name = fileInfo.fileName();
     item.path = fileInfo.absolutePath();
-    // Extension: l'estensione pura in minuscolo (es. "cpp")
-    item.extension = fileInfo.suffix().toLower();
-    // Type: Descrizione leggibile del tipo di file tramite il database MIME di Qt
-    // (es. "C++ source code", "PDF document", "Folder")
-    if (fileInfo.isDir())
-    {
-        item.type = tr("Folder");
-    }
-    else
-    {
-        item.type = mimeDb.mimeTypeForFile(fileInfo).comment();
-        if (item.type.isEmpty())
-        {
-            item.type = item.extension.isEmpty() ? tr("File") : item.extension.toUpper();
-        }
-    }
-    item.size = fileInfo.size();
+    item.size = fileInfo.size(); // Estrae la dimensione reale in byte
     item.modified = fileInfo.lastModified();
     item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
+
+    item.extension = fileInfo.suffix().toLower();
+
+    if (fileInfo.isDir()) {
+        item.type = tr("Folder");
+    } else {
+        item.type = item.extension.isEmpty() ? tr("File") : item.extension.toUpper();
+    }
+
     m_resultsModel->addItem(item);
 }
 

@@ -12,18 +12,16 @@ class SearchResultsModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    enum Column
-    {
-        NameColumn = 0,
-        PathColumn,
-        SizeColumn,
-        ModifiedColumn,
-        CreatedColumn,
-        TypeColumn,
-        ExtensionColumn, // Ricordati di includere anche la colonna per l'estensione!
-        ColumnCount
-    };
-
+    enum Column {
+            NameColumn = 0,
+            PathColumn,
+            TypeColumn,
+            ExtensionColumn,
+            SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
+            ModifiedColumn,
+            CreatedColumn,
+            ColumnCount        // Totale colonne (7)
+        };
     explicit SearchResultsModel(QObject *parent = nullptr);
 
     // Metodi obbligatori da sovrascrivere per QAbstractTableModel
