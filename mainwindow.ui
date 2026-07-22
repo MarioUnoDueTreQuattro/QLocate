@@ -16,25 +16,35 @@
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="verticalLayout">
     <item>
-     <layout class="QHBoxLayout" name="layoutRicerca">
+     <layout class="QHBoxLayout" name="horizontalLayout">
       <item>
-       <widget class="QLineEdit" name="editRicerca">
+       <widget class="QLineEdit" name="searchLineEdit">
         <property name="placeholderText">
-         <string>Digita il nome del file da cercare...</string>
+         <string>Enter search terms...</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QPushButton" name="btnCerca">
+       <widget class="QPushButton" name="searchButton">
         <property name="text">
-         <string>Cerca</string>
+         <string>Search</string>
+        </property>
+        <property name="default">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="stopButton">
+        <property name="text">
+         <string>Stop</string>
         </property>
        </widget>
       </item>
      </layout>
     </item>
     <item>
-     <widget class="QTableView" name="tablaRisultati"/>
+     <widget class="QTableView" name="resultsTableView"/>
     </item>
    </layout>
   </widget>

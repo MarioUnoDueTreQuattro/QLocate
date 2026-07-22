@@ -11,6 +11,10 @@ qt_add_executable(QLocate
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    columnindex.h
+    searchresultsmodel.h searchresultsmodel.cpp
+    searchproxymodel.h searchproxymodel.cpp
+    fileitemdelegate.h fileitemdelegate.cpp
 )
 
 target_link_libraries(QLocate
