@@ -15,6 +15,8 @@ qt_add_executable(QLocate
     searchresultsmodel.h searchresultsmodel.cpp
     searchproxymodel.h searchproxymodel.cpp
     fileitemdelegate.h fileitemdelegate.cpp
+    locaterunner.h locaterunner.cpp
+    fileitem.h
 )
 
 target_link_libraries(QLocate

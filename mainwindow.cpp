@@ -3,10 +3,13 @@
 
 #include "columnindex.h"
 #include "fileitemdelegate.h"
+#include "locaterunner.h"
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
 
+#include <QMimeDatabase>
 #include <QCloseEvent>
+#include <QFileInfo>
 #include <QHeaderView>
 #include <QSettings>
 
@@ -16,11 +19,13 @@ MainWindow::MainWindow(QWidget *parent)
     , m_resultsModel(new SearchResultsModel(this))
     , m_proxyModel(new SearchProxyModel(this))
     , m_delegate(new FileItemDelegate(this))
+    , m_locateRunner(new LocateRunner(this))
 {
     ui->setupUi(this);
-
     setupTableView();
+    setupConnections();
     loadSettings();
+    ui->statusbar->showMessage(tr("Ready"));
 }
 
 MainWindow::~MainWindow()
@@ -36,35 +41,112 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::setupTableView()
 {
-    // Collegamento della catena Model -> Proxy -> View
     m_proxyModel->setSourceModel(m_resultsModel);
     ui->resultsTableView->setModel(m_proxyModel);
-
-    // Assegnazione del delegate personalizzato
     ui->resultsTableView->setItemDelegate(m_delegate);
-
-    // Abilita l'ordinamento cliccando sulle colonne
     ui->resultsTableView->setSortingEnabled(true);
-
-    // Impostazione delle larghezze predefinite basate su ColumnIndex
-    for (int i = 0; i < ColumnIndex::ColumnCount; ++i) {
+    for (int i = 0; i < ColumnIndex::ColumnCount; ++i)
+    {
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));
+    }
+}
+
+void MainWindow::setupConnections()
+{
+    // Pressione del pulsante "Cerca" o invio nella barra di testo
+    connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
+    connect(ui->lineEditSearch, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
+    // Segnali emessi da LocateRunner
+    connect(m_locateRunner, &LocateRunner::resultFound, this, &MainWindow::onResultFound);
+    connect(m_locateRunner, &LocateRunner::searchFinished, this, &MainWindow::onSearchFinished);
+    connect(m_locateRunner, &LocateRunner::errorOccurred, this, &MainWindow::onErrorOccurred);
+    connect(m_locateRunner, &LocateRunner::stateChanged, this, &MainWindow::onSearchStateChanged);
+}
+
+void MainWindow::onSearchRequested()
+{
+    QString pattern = ui->lineEditSearch->text().trimmed();
+    if (pattern.isEmpty())
+    {
+        return;
+    }
+    // Puliamo i risultati precedenti
+    m_resultsModel->clear();
+    // Avviamo la ricerca tramite LocateRunner (case insensitive per default)
+    m_locateRunner->startSearch(pattern, true);
+}
+
+void MainWindow::onResultFound(const QString &filePath)
+{
+    QFileInfo fileInfo(filePath);
+    static QMimeDatabase mimeDb; // Istanza statica per evitare di ricrearla ogni volta
+    FileItem item;
+    item.name = fileInfo.fileName();
+    item.path = fileInfo.absolutePath();
+    // Extension: l'estensione pura in minuscolo (es. "cpp")
+    item.extension = fileInfo.suffix().toLower();
+    // Type: Descrizione leggibile del tipo di file tramite il database MIME di Qt
+    // (es. "C++ source code", "PDF document", "Folder")
+    if (fileInfo.isDir())
+    {
+        item.type = tr("Folder");
+    }
+    else
+    {
+        item.type = mimeDb.mimeTypeForFile(fileInfo).comment();
+        if (item.type.isEmpty())
+        {
+            item.type = item.extension.isEmpty() ? tr("File") : item.extension.toUpper();
+        }
+    }
+    item.size = fileInfo.size();
+    item.modified = fileInfo.lastModified();
+    item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
+    m_resultsModel->addItem(item);
+}
+
+void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
+{
+    QString statusMessage = tr("Search completed: %1 items found in %2 ms")
+        .arg(totalResults)
+        .arg(elapsedTimeMs);
+    ui->statusbar->showMessage(statusMessage);
+}
+
+void MainWindow::onErrorOccurred(const QString &errorMessage)
+{
+    ui->statusbar->showMessage(errorMessage);
+}
+
+void MainWindow::onSearchStateChanged(bool isRunning)
+{
+    if (isRunning)
+    {
+        ui->btnSearch->setText(tr("Searching..."));
+        ui->btnSearch->setEnabled(false);
+        ui->statusbar->showMessage(tr("Searching..."));
+    }
+    else
+    {
+        ui->btnSearch->setText(tr("Search"));
+        ui->btnSearch->setEnabled(true);
     }
 }
 
 void MainWindow::loadSettings()
 {
     QSettings settings;
-
-    if (settings.contains("Geometry")) {
+    if (settings.contains("Geometry"))
+    {
         restoreGeometry(settings.value("Geometry").toByteArray());
     }
-    if (settings.contains("WindowState")) {
+    if (settings.contains("WindowState"))
+    {
         restoreState(settings.value("WindowState").toByteArray());
     }
-
     QHeaderView *header = ui->resultsTableView->horizontalHeader();
-    if (header && settings.contains("ColumnState")) {
+    if (header && settings.contains("ColumnState"))
+    {
         header->restoreState(settings.value("ColumnState").toByteArray());
     }
 }
@@ -72,12 +154,11 @@ void MainWindow::loadSettings()
 void MainWindow::saveSettings()
 {
     QSettings settings;
-
     settings.setValue("Geometry", saveGeometry());
     settings.setValue("WindowState", saveState());
-
     QHeaderView *header = ui->resultsTableView->horizontalHeader();
-    if (header) {
+    if (header)
+    {
         settings.setValue("ColumnState", header->saveState());
     }
 }

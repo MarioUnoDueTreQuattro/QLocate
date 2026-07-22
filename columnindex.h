@@ -1,64 +1,52 @@
 #ifndef COLUMNINDEX_H
 #define COLUMNINDEX_H
 
-#include <QList>
 #include <QString>
-#include <QStringList>
 
-namespace ColumnIndex
-{
-enum Value
-{
-    Filename = 0,
-    Ext,
-    Path,
-    FileSize,
-    LastModified,
-    Created,
-    Type,
-    ColumnCount
-};
+namespace ColumnIndex {
+    // Definizione degli indici delle colonne nella QTableView
+    enum Column {
+        Name = 0,
+        Path,
+        Type,
+        Extension,
+        Size,
+        Modified,
+        Created,
+        ColumnCount // Rappresenta il numero totale di colonne
+    };
 
-// Array dei nomi delle intestazioni (deve corrispondere esattamente all'ordine dell'enum)
-static const QStringList Headers = {
-    "File name",
-    "Extension",
-    "Path",
-    "Size",
-    "Last modified",
-    "Created",
-    "Type"
-};
-
-// Larghezze predefinite delle colonne in pixel
-static const QList<int> DefaultWidths = {
-    200, // Filename
-    60,  // Ext
-    350, // Path
-    90,  // FileSize
-    130, // LastModified
-    130, // Created
-    100  // Type
-};
-
-// Funzione helper per recuperare il nome dell'intestazione in modo sicuro
-inline QString headerName(int index)
-{
-    if (index >= 0 && index < Headers.size()) {
-        return Headers.at(index);
+    /**
+     * @brief Restituisce il titolo dell'intestazione per la colonna specificata.
+     */
+    inline QString headerTitle(int column) {
+        switch (column) {
+        case Name:      return QStringLiteral("Name");
+        case Path:      return QStringLiteral("Path");
+        case Type:      return QStringLiteral("Type");
+        case Extension: return QStringLiteral("Extension");
+        case Size:      return QStringLiteral("Size");
+        case Modified:  return QStringLiteral("Date Modified");
+        case Created:   return QStringLiteral("Date Created");
+        default:        return QString();
+        }
     }
-    return QString("Unknown(%1)").arg(index);
-}
 
-// Funzione helper per recuperare la larghezza predefinita in modo sicuro
-inline int defaultWidth(int index)
-{
-    if (index >= 0 && index < DefaultWidths.size()) {
-        return DefaultWidths.at(index);
+    /**
+     * @brief Restituisce la larghezza predefinita in pixel per ogni colonna.
+     */
+    inline int defaultWidth(int column) {
+        switch (column) {
+        case Name:      return 200;
+        case Path:      return 300;
+        case Type:      return 120;
+        case Extension: return 80;
+        case Size:      return 100;
+        case Modified:  return 140;
+        case Created:   return 140;
+        default:        return 100;
+        }
     }
-    return 100; // Valore di fallback se l'indice non è valido
 }
-
-} // namespace ColumnIndex
 
 #endif // COLUMNINDEX_H

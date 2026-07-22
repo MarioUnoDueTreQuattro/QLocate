@@ -7,10 +7,11 @@ QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
-// Forward declarations per velocizzare i tempi di compilazione
+// Forward declarations per velocizzare la compilazione
 class SearchResultsModel;
 class SearchProxyModel;
 class FileItemDelegate;
+class LocateRunner;
 
 class MainWindow : public QMainWindow
 {
@@ -21,22 +22,33 @@ public:
     ~MainWindow() override;
 
 protected:
-    // Override dell'evento di chiusura per salvare lo stato dell'interfaccia
     void closeEvent(QCloseEvent *event) override;
 
+private slots:
+    // Slot legate all'interfaccia utente
+    void onSearchRequested();
+
+    // Slot legate ai segnali di LocateRunner
+    void onResultFound(const QString &filePath);
+    void onSearchFinished(int totalResults, qint64 elapsedTimeMs);
+    void onErrorOccurred(const QString &errorMessage);
+    void onSearchStateChanged(bool isRunning);
+
 private:
-    // Metodi di configurazione interna
     void setupTableView();
+    void setupConnections();
     void loadSettings();
     void saveSettings();
 
-    // Puntatore alla UI generata da Qt Designer
     Ui::MainWindow *ui;
 
-    // Modelli e componenti della tabella
+    // Componenti della vista e del modello
     SearchResultsModel *m_resultsModel{nullptr};
     SearchProxyModel   *m_proxyModel{nullptr};
     FileItemDelegate   *m_delegate{nullptr};
+
+    // Motore di ricerca asincrono
+    LocateRunner       *m_locateRunner{nullptr};
 };
 
 #endif // MAINWINDOW_H

@@ -2,32 +2,25 @@
 #define SEARCHRESULTSMODEL_H
 
 #include <QAbstractTableModel>
-#include <QDateTime>
-#include <QFileInfo>
 #include <QVector>
 
-// Struttura dati per rappresentare un singolo file/elemento trovato
-struct FileItem {
-    QString name;
-    QString path;
-    qint64 size {0};
-    QDateTime modified;
-    QDateTime created;
-    QString type;
-};
+// Includiamo l'header dove è definita la struct FileItem
+#include "fileitem.h"
 
 class SearchResultsModel : public QAbstractTableModel
 {
     Q_OBJECT
 
 public:
-    enum Column {
+    enum Column
+    {
         NameColumn = 0,
         PathColumn,
         SizeColumn,
         ModifiedColumn,
         CreatedColumn,
         TypeColumn,
+        ExtensionColumn, // Ricordati di includere anche la colonna per l'estensione!
         ColumnCount
     };
 
@@ -42,6 +35,7 @@ public:
     // Metodi per la gestione dei dati
     void setItems(const QVector<FileItem> &items);
     void clear();
+    void addItem(const FileItem &item);
 
 private:
     QVector<FileItem> m_items;
