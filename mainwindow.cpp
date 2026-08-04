@@ -14,6 +14,7 @@
 #include <QSettings>
 #include <QProcess>
 #include <QPointer>
+#include <QClipboard>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -27,6 +28,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupTableView();
     setupConnections();
     loadSettings();
+    connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
     ui->statusbar->showMessage(tr("Ready"));
 }
 
@@ -165,6 +167,59 @@ void MainWindow::saveSettings()
         settings.setValue("ColumnState", header->saveState());
     }
 }
+
+void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
+{
+    // Map the click position to the specific cell index
+        QModelIndex index = ui->resultsTableView->indexAt(pos);
+
+        // Create the context menu
+        QMenu contextMenu(this);
+
+        // Create menu actions
+        QAction *copyAction = new QAction(QStringLiteral("Copy Cell Content"), &contextMenu);
+        QAction *deleteAction = new QAction(QStringLiteral("Delete Row"), &contextMenu);
+
+        // Disable actions if right-click happened on empty space inside the table
+        if (!index.isValid()) {
+            copyAction->setEnabled(false);
+            deleteAction->setEnabled(false);
+        }
+
+        // Connect action signals directly to member slots
+        connect(copyAction, &QAction::triggered, this, &MainWindow::onActionCopyTriggered);
+        connect(deleteAction, &QAction::triggered, this, &MainWindow::onActionDeleteRowTriggered);
+
+        // Populate menu
+        contextMenu.addAction(copyAction);
+        contextMenu.addSeparator();
+        contextMenu.addAction(deleteAction);
+
+        // Display the menu at the global screen position of the mouse cursor
+        contextMenu.exec(ui->resultsTableView->viewport()->mapToGlobal(pos));
+}
+
+void MainWindow::onActionCopyTriggered()
+{
+    // Get currently selected index
+    QModelIndex currentIndex = ui->resultsTableView->currentIndex();
+    if (currentIndex.isValid()) {
+        QString text = currentIndex.data().toString();
+        qDebug() << "Copying to clipboard:" << text;
+        QApplication::clipboard()->setText(text);
+    }
+}
+
+void MainWindow::onActionDeleteRowTriggered()
+{
+    QModelIndex currentIndex = ui->resultsTableView->currentIndex();
+    if (currentIndex.isValid()) {
+        int row = currentIndex.row();
+        //ui->tableView->model()->removeRow(row);
+        qDebug() << "Removed row:" << row;
+    }
+}
+
 void MainWindow::on_actionExit_triggered()
 {
     qApp->exit();
@@ -185,7 +240,7 @@ void MainWindow::on_actionUpdate_database_triggered()
     // Use QPointer inside lambdas to ensure memory safety if 'process' is deleted elsewhere
     QPointer<QProcess> safeProcess(process);
     // Handle normal process completion
-    QObject::connect(process, &QProcess::finished, this, [this,safeProcess](int exitCode, QProcess::ExitStatus exitStatus)
+    QObject::connect(process, &QProcess::finished, this, [this, safeProcess](int exitCode, QProcess::ExitStatus exitStatus)
     {
         if (!safeProcess) return;
         if (exitStatus == QProcess::NormalExit && exitCode == 0)

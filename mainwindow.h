@@ -27,17 +27,13 @@ protected:
 private slots:
     // Slot legate all'interfaccia utente
     void onSearchRequested();
-
     // Slot legate ai segnali di LocateRunner
     void onResultFound(const QString &filePath);
     void onSearchFinished(int totalResults, qint64 elapsedTimeMs);
     void onErrorOccurred(const QString &errorMessage);
     void onSearchStateChanged(bool isRunning);
-
     void on_actionExit_triggered();
-
     void on_actionAbout_Qt_triggered();
-
     void on_actionUpdate_database_triggered();
 
 private:
@@ -45,16 +41,18 @@ private:
     void setupConnections();
     void loadSettings();
     void saveSettings();
-
+    void onTableViewContextMenuRequested(const QPoint &pos);
+    void onActionCopyTriggered();
+    void onActionDeleteRowTriggered();
     Ui::MainWindow *ui;
 
     // Componenti della vista e del modello
     SearchResultsModel *m_resultsModel{nullptr};
-    SearchProxyModel   *m_proxyModel{nullptr};
-    FileItemDelegate   *m_delegate{nullptr};
+    SearchProxyModel *m_proxyModel{nullptr};
+    FileItemDelegate *m_delegate{nullptr};
 
     // Motore di ricerca asincrono
-    LocateRunner       *m_locateRunner{nullptr};
+    LocateRunner *m_locateRunner{nullptr};
 };
 
 #endif // MAINWINDOW_H

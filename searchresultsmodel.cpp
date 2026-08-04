@@ -112,13 +112,13 @@ QVariant SearchResultsModel::headerData(int section, Qt::Orientation orientation
 {
     if (orientation == Qt::Horizontal && role == Qt::DisplayRole) {
         switch (section) {
-        case NameColumn:      return tr("Nome");
-        case PathColumn:      return tr("Percorso");
-        case TypeColumn:      return tr("Tipo");
-        case ExtensionColumn: return tr("Estensione");
-        case SizeColumn:      return tr("Dimensione");
-        case ModifiedColumn:  return tr("Data Modifica");
-        case CreatedColumn:   return tr("Data Creazione");
+        case NameColumn:      return tr("Name");
+        case PathColumn:      return tr("Path");
+        case TypeColumn:      return tr("Type");
+        case ExtensionColumn: return tr("Extension");
+        case SizeColumn:      return tr("Size");
+        case ModifiedColumn:  return tr("Modified");
+        case CreatedColumn:   return tr("Created");
         default:              return QVariant();
         }
     }
