@@ -165,3 +165,14 @@ void MainWindow::saveSettings()
         settings.setValue("ColumnState", header->saveState());
     }
 }
+void MainWindow::on_actionExit_triggered()
+{
+    qApp->exit();
+}
+
+
+void MainWindow::on_actionAbout_Qt_triggered()
+{
+    qApp->aboutQt();
+}
+

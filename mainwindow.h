@@ -34,6 +34,10 @@ private slots:
     void onErrorOccurred(const QString &errorMessage);
     void onSearchStateChanged(bool isRunning);
 
+    void on_actionExit_triggered();
+
+    void on_actionAbout_Qt_triggered();
+
 private:
     void setupTableView();
     void setupConnections();
