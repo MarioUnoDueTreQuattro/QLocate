@@ -17,6 +17,10 @@
 #include <QClipboard>
 #include <QDir>
 #include <QMessageBox>
+#include <QDesktopServices>
+#include <QUrl>
+#include <QDBusMessage>
+#include <QDBusConnection>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -172,32 +176,36 @@ void MainWindow::saveSettings()
 
 void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
 {
-    // Retrieve index of the item at the clicked position
     QModelIndex index = ui->resultsTableView->indexAt(pos);
     QMenu contextMenu(this);
-    // Instantiate actions for copying file properties
+    // Create action instances
     QAction *copyFilenameAction = new QAction(QStringLiteral("Copy Filename"), &contextMenu);
     QAction *copyPathAction = new QAction(QStringLiteral("Copy Path"), &contextMenu);
     QAction *copyFullPathAction = new QAction(QStringLiteral("Copy Full Path"), &contextMenu);
+    QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
-    // Disable all actions if the click occurred on empty space
+    // Enable actions only if a valid row was clicked
     const bool isRowSelected = index.isValid();
     copyFilenameAction->setEnabled(isRowSelected);
     copyPathAction->setEnabled(isRowSelected);
     copyFullPathAction->setEnabled(isRowSelected);
+    showInFileManagerAction->setEnabled(isRowSelected);
     deleteAction->setEnabled(isRowSelected);
-    // Connect action signals to their corresponding slots
+    // Connect signals to slots
     connect(copyFilenameAction, &QAction::triggered, this, &MainWindow::onActionCopyFilenameTriggered);
     connect(copyPathAction, &QAction::triggered, this, &MainWindow::onActionCopyPathTriggered);
     connect(copyFullPathAction, &QAction::triggered, this, &MainWindow::onActionCopyFullPathTriggered);
+    connect(showInFileManagerAction, &QAction::triggered, this, &MainWindow::onActionShowInFileManagerTriggered);
     connect(deleteAction, &QAction::triggered, this, &MainWindow::onActionDeleteRowTriggered);
-    // Populate the context menu
+    // Populate menu layout
     contextMenu.addAction(copyFilenameAction);
     contextMenu.addAction(copyPathAction);
     contextMenu.addAction(copyFullPathAction);
     contextMenu.addSeparator();
+    contextMenu.addAction(showInFileManagerAction);
+    contextMenu.addSeparator();
     contextMenu.addAction(deleteAction);
-    // Display menu at mouse position
+    // Show menu at global cursor position
     contextMenu.exec(ui->resultsTableView->viewport()->mapToGlobal(pos));
 }
 
@@ -322,6 +330,54 @@ void MainWindow::onActionDeleteRowTriggered()
             QStringLiteral("Deletion Error"),
             QStringLiteral("Failed to delete the selected item. Check your system permissions.")
         );
+    }
+}
+
+void MainWindow::onActionShowInFileManagerTriggered()
+{
+    QModelIndex proxyIndex = ui->resultsTableView->currentIndex();
+    if (!proxyIndex.isValid())
+    {
+        return;
+    }
+    QModelIndex sourceIndex = m_proxyModel->mapToSource(proxyIndex);
+    if (!sourceIndex.isValid())
+    {
+        return;
+    }
+    const int row = sourceIndex.row();
+    // Retrieve file data from the model
+    const QString filename = m_resultsModel->index(row, ColumnIndex::Name).data(Qt::DisplayRole).toString();
+    const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
+    const QString fullPath = QDir(path).filePath(filename);
+    QFileInfo fileInfo(fullPath);
+    if (!fileInfo.exists())
+    {
+        return;
+    }
+    const QString canonicalPath = fileInfo.canonicalFilePath();
+    // 1. Primary method: Call org.freedesktop.FileManager1 via D-Bus (native Plasma/Dolphin)
+    QDBusMessage message = QDBusMessage::createMethodCall(
+            QStringLiteral("org.freedesktop.FileManager1"),
+            QStringLiteral("/org/freedesktop/FileManager1"),
+            QStringLiteral("org.freedesktop.FileManager1"),
+            QStringLiteral("ShowItems")
+        );
+    const QStringList uriList = { QUrl::fromLocalFile(canonicalPath).toString() };
+    message << uriList << QStringLiteral(""); // Empty startup ID
+    QDBusMessage response = QDBusConnection::sessionBus().call(message);
+    // If D-Bus call succeeded, we are done
+    if (response.type() == QDBusMessage::ReplyMessage)
+    {
+        return;
+    }
+    // 2. Secondary fallback: Launch Dolphin directly with --select flag
+    QStringList args;
+    args << QStringLiteral("--select") << canonicalPath;
+    if (!QProcess::startDetached(QStringLiteral("dolphin"), args))
+    {
+        // 3. Final fallback: Open parent directory via default application
+        QDesktopServices::openUrl(QUrl::fromLocalFile(fileInfo.absolutePath()));
     }
 }
 

@@ -46,6 +46,7 @@ private:
     void onActionCopyPathTriggered();
     void onActionCopyFullPathTriggered();
     void onActionDeleteRowTriggered();
+    void onActionShowInFileManagerTriggered();
     Ui::MainWindow *ui;
 
     // Componenti della vista e del modello
