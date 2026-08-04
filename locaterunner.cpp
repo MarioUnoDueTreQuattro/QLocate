@@ -9,13 +9,11 @@ LocateRunner::LocateRunner(QObject *parent)
 {
     // Connect QProcess signals to internal slots
     connect(m_process, &QProcess::readyReadStandardOutput,
-            this, &LocateRunner::onReadyReadStandardOutput);
-
+        this, &LocateRunner::onReadyReadStandardOutput);
     connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, &LocateRunner::onProcessFinished);
-
+        this, &LocateRunner::onProcessFinished);
     connect(m_process, &QProcess::errorOccurred,
-            this, &LocateRunner::onProcessError);
+        this, &LocateRunner::onProcessError);
 }
 
 LocateRunner::~LocateRunner()
@@ -27,42 +25,37 @@ void LocateRunner::startSearch(const QString &pattern, bool ignoreCase)
 {
     // Terminate any running search before launching a new one
     cancelSearch();
-
     // Reset buffer and counter for the new search execution
     m_buffer.clear();
     m_resultCount = 0;
-
     // Split input query into separate terms to support multi-word AND search
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     const QStringList terms = pattern.split(QLatin1Char(' '), Qt::SkipEmptyParts);
 #else
     const QStringList terms = pattern.split(QLatin1Char(' '), QString::SkipEmptyParts);
 #endif
-
-    if (terms.isEmpty()) {
+    if (terms.isEmpty())
+    {
         return;
     }
-
     QStringList arguments;
-
     // Add case-insensitive flag if requested
-    if (ignoreCase) {
+    if (ignoreCase)
+    {
         arguments << QStringLiteral("-i");
     }
-
     // Append terms as separate positional arguments
     arguments << terms;
-
     m_timer.start();
     emit stateChanged(true);
-
     // Execute locate binary
     m_process->start(QStringLiteral("locate"), arguments);
 }
 
 void LocateRunner::cancelSearch()
 {
-    if (m_process->state() != QProcess::NotRunning) {
+    if (m_process->state() != QProcess::NotRunning)
+    {
         m_process->kill();
         m_process->waitForFinished(500);
     }
@@ -77,15 +70,15 @@ void LocateRunner::onReadyReadStandardOutput()
 {
     // Read available raw bytes from process stdout into buffer
     m_buffer.append(m_process->readAllStandardOutput());
-
     // Extract newline-terminated paths
     int lineEndIndex = -1;
-    while ((lineEndIndex = m_buffer.indexOf('\n')) != -1) {
+    while ((lineEndIndex = m_buffer.indexOf('\n')) != -1)
+    {
         const QByteArray lineData = m_buffer.left(lineEndIndex);
         m_buffer.remove(0, lineEndIndex + 1);
-
         const QString path = QString::fromUtf8(lineData).trimmed();
-        if (!path.isEmpty()) {
+        if (!path.isEmpty())
+        {
             m_resultCount++;
             emit resultFound(path);
         }
@@ -96,17 +89,17 @@ void LocateRunner::onProcessFinished(int exitCode, QProcess::ExitStatus exitStat
 {
     Q_UNUSED(exitCode);
     Q_UNUSED(exitStatus);
-
     // Process remaining trailing data in buffer if no final newline was emitted
-    if (!m_buffer.isEmpty()) {
+    if (!m_buffer.isEmpty())
+    {
         const QString path = QString::fromUtf8(m_buffer).trimmed();
-        if (!path.isEmpty()) {
+        if (!path.isEmpty())
+        {
             m_resultCount++;
             emit resultFound(path);
         }
         m_buffer.clear();
     }
-
     const qint64 elapsed = m_timer.elapsed();
     emit stateChanged(false);
     emit searchFinished(m_resultCount, elapsed);
@@ -115,23 +108,23 @@ void LocateRunner::onProcessFinished(int exitCode, QProcess::ExitStatus exitStat
 void LocateRunner::onProcessError(QProcess::ProcessError error)
 {
     // Ignore crash status when intentionally killing the process
-    if (error == QProcess::Crashed && !isRunning()) {
+    if (error == QProcess::Crashed && !isRunning())
+    {
         return;
     }
-
     QString errorMessage;
-    switch (error) {
-    case QProcess::FailedToStart:
-        errorMessage = tr("Failed to start 'locate'. Please check if plocate is installed.");
-        break;
-    case QProcess::Crashed:
-        errorMessage = tr("The 'locate' process crashed unexpectedly.");
-        break;
-    default:
-        errorMessage = tr("An unknown error occurred while running locate.");
-        break;
+    switch (error)
+    {
+        case QProcess::FailedToStart:
+            errorMessage = tr("Failed to start 'locate'. Please check if plocate is installed.");
+            break;
+        case QProcess::Crashed:
+            errorMessage = tr("The 'locate' process crashed unexpectedly.");
+            break;
+        default:
+            errorMessage = tr("An unknown error occurred while running locate.");
+            break;
     }
-
     emit stateChanged(false);
     emit errorOccurred(errorMessage);
 }

@@ -42,7 +42,9 @@ private:
     void loadSettings();
     void saveSettings();
     void onTableViewContextMenuRequested(const QPoint &pos);
-    void onActionCopyTriggered();
+    void onActionCopyFilenameTriggered();
+    void onActionCopyPathTriggered();
+    void onActionCopyFullPathTriggered();
     void onActionDeleteRowTriggered();
     Ui::MainWindow *ui;
 

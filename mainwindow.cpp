@@ -15,6 +15,8 @@
 #include <QProcess>
 #include <QPointer>
 #include <QClipboard>
+#include <QDir>
+#include <QMessageBox>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -170,53 +172,144 @@ void MainWindow::saveSettings()
 
 void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
 {
-    // Map the click position to the specific cell index
-        QModelIndex index = ui->resultsTableView->indexAt(pos);
-
-        // Create the context menu
-        QMenu contextMenu(this);
-
-        // Create menu actions
-        QAction *copyAction = new QAction(QStringLiteral("Copy Cell Content"), &contextMenu);
-        QAction *deleteAction = new QAction(QStringLiteral("Delete Row"), &contextMenu);
-
-        // Disable actions if right-click happened on empty space inside the table
-        if (!index.isValid()) {
-            copyAction->setEnabled(false);
-            deleteAction->setEnabled(false);
-        }
-
-        // Connect action signals directly to member slots
-        connect(copyAction, &QAction::triggered, this, &MainWindow::onActionCopyTriggered);
-        connect(deleteAction, &QAction::triggered, this, &MainWindow::onActionDeleteRowTriggered);
-
-        // Populate menu
-        contextMenu.addAction(copyAction);
-        contextMenu.addSeparator();
-        contextMenu.addAction(deleteAction);
-
-        // Display the menu at the global screen position of the mouse cursor
-        contextMenu.exec(ui->resultsTableView->viewport()->mapToGlobal(pos));
+    // Retrieve index of the item at the clicked position
+    QModelIndex index = ui->resultsTableView->indexAt(pos);
+    QMenu contextMenu(this);
+    // Instantiate actions for copying file properties
+    QAction *copyFilenameAction = new QAction(QStringLiteral("Copy Filename"), &contextMenu);
+    QAction *copyPathAction = new QAction(QStringLiteral("Copy Path"), &contextMenu);
+    QAction *copyFullPathAction = new QAction(QStringLiteral("Copy Full Path"), &contextMenu);
+    QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
+    // Disable all actions if the click occurred on empty space
+    const bool isRowSelected = index.isValid();
+    copyFilenameAction->setEnabled(isRowSelected);
+    copyPathAction->setEnabled(isRowSelected);
+    copyFullPathAction->setEnabled(isRowSelected);
+    deleteAction->setEnabled(isRowSelected);
+    // Connect action signals to their corresponding slots
+    connect(copyFilenameAction, &QAction::triggered, this, &MainWindow::onActionCopyFilenameTriggered);
+    connect(copyPathAction, &QAction::triggered, this, &MainWindow::onActionCopyPathTriggered);
+    connect(copyFullPathAction, &QAction::triggered, this, &MainWindow::onActionCopyFullPathTriggered);
+    connect(deleteAction, &QAction::triggered, this, &MainWindow::onActionDeleteRowTriggered);
+    // Populate the context menu
+    contextMenu.addAction(copyFilenameAction);
+    contextMenu.addAction(copyPathAction);
+    contextMenu.addAction(copyFullPathAction);
+    contextMenu.addSeparator();
+    contextMenu.addAction(deleteAction);
+    // Display menu at mouse position
+    contextMenu.exec(ui->resultsTableView->viewport()->mapToGlobal(pos));
 }
 
-void MainWindow::onActionCopyTriggered()
+void MainWindow::onActionCopyFilenameTriggered()
 {
-    // Get currently selected index
     QModelIndex currentIndex = ui->resultsTableView->currentIndex();
-    if (currentIndex.isValid()) {
-        QString text = currentIndex.data().toString();
-        qDebug() << "Copying to clipboard:" << text;
-        QApplication::clipboard()->setText(text);
+    if (!currentIndex.isValid())
+    {
+        return;
     }
+    // Retrieve column 0 (Filename) for the selected row via the proxy model
+    QModelIndex filenameIndex = ui->resultsTableView->model()->index(currentIndex.row(), ColumnIndex::Name);
+    QString filename = filenameIndex.data().toString();
+    QApplication::clipboard()->setText(filename);
+}
+
+void MainWindow::onActionCopyPathTriggered()
+{
+    QModelIndex currentIndex = ui->resultsTableView->currentIndex();
+    if (!currentIndex.isValid())
+    {
+        return;
+    }
+    // Retrieve column 1 (Path) for the selected row via the proxy model
+    QModelIndex pathIndex = ui->resultsTableView->model()->index(currentIndex.row(), ColumnIndex::Path);
+    QString path = pathIndex.data().toString();
+    QApplication::clipboard()->setText(path);
+}
+
+void MainWindow::onActionCopyFullPathTriggered()
+{
+    // Retrieve selected model index from view
+    QModelIndex proxyIndex = ui->resultsTableView->currentIndex();
+    if (!proxyIndex.isValid())
+    {
+        return;
+    }
+    // Map current proxy index to underlying source model index
+    QModelIndex sourceIndex = m_proxyModel->mapToSource(proxyIndex);
+    if (!sourceIndex.isValid())
+    {
+        return;
+    }
+    const int row = sourceIndex.row();
+    // Fetch filename (Column 0) and path (Column 1) directly from source model
+    const QString filename = m_resultsModel->index(row, ColumnIndex::Name).data(Qt::DisplayRole).toString();
+    const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
+    // Construct full path using QDir to ensure clean slash/backslash normalization
+    const QString fullPath = QDir(path).filePath(filename);
+    QApplication::clipboard()->setText(fullPath);
 }
 
 void MainWindow::onActionDeleteRowTriggered()
 {
-    QModelIndex currentIndex = ui->resultsTableView->currentIndex();
-    if (currentIndex.isValid()) {
-        int row = currentIndex.row();
-        //ui->tableView->model()->removeRow(row);
-        qDebug() << "Removed row:" << row;
+    // 1. Get current index from the table view
+    QModelIndex proxyIndex = ui->resultsTableView->currentIndex();
+    if (!proxyIndex.isValid())
+    {
+        return;
+    }
+    // 2. Map proxy index to source model index
+    QModelIndex sourceIndex = m_proxyModel->mapToSource(proxyIndex);
+    if (!sourceIndex.isValid())
+    {
+        return;
+    }
+    const int row = sourceIndex.row();
+    // 3. Extract filename and directory path
+    const QString filename = m_resultsModel->index(row, ColumnIndex::Name).data(Qt::DisplayRole).toString();
+    const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
+    const QString fullPath = QDir(path).filePath(filename);
+    QFileInfo fileInfo(fullPath);
+    const bool isDirectory = fileInfo.isDir();
+    // 4. Customize warning message based on item type
+    QString warningMsg = isDirectory
+        ? QStringLiteral("Are you sure you want to permanently delete this folder and all its contents?\n\n%1").arg(fullPath)
+        : QStringLiteral("Are you sure you want to permanently delete this file?\n\n%1").arg(fullPath);
+    QMessageBox::StandardButton reply;
+    reply = QMessageBox::warning(
+            this,
+            QStringLiteral("Confirm Deletion"),
+            warningMsg,
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No
+        );
+    if (reply != QMessageBox::Yes)
+    {
+        return;
+    }
+    // 5. Delete accordingly
+    bool deleted = false;
+    if (isDirectory)
+    {
+        QDir dir(fullPath);
+        deleted = dir.removeRecursively();
+    }
+    else
+    {
+        deleted = QFile::remove(fullPath);
+    }
+    // 6. Update model if successful, otherwise show error
+    if (deleted)
+    {
+        m_resultsModel->removeRow(row);
+    }
+    else
+    {
+        QMessageBox::critical(
+            this,
+            QStringLiteral("Deletion Error"),
+            QStringLiteral("Failed to delete the selected item. Check your system permissions.")
+        );
     }
 }
 
