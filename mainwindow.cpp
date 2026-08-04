@@ -250,61 +250,73 @@ void MainWindow::onActionCopyFullPathTriggered()
     QApplication::clipboard()->setText(fullPath);
 }
 
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
+#include "columnindex.h"
+
+#include <QMessageBox>
+#include <QFile>
+#include <QDir>
+#include <QFileInfo>
+
 void MainWindow::onActionDeleteRowTriggered()
 {
-    // 1. Get current index from the table view
+    // 1. Recupera l'indice visivo selezionato nella QTableView
     QModelIndex proxyIndex = ui->resultsTableView->currentIndex();
     if (!proxyIndex.isValid())
     {
         return;
     }
-    // 2. Map proxy index to source model index
+    // 2. Mappa l'indice visivo (Proxy) all'indice reale del modello dati (Source)
     QModelIndex sourceIndex = m_proxyModel->mapToSource(proxyIndex);
     if (!sourceIndex.isValid())
     {
         return;
     }
     const int row = sourceIndex.row();
-    // 3. Extract filename and directory path
+    // 3. Estrae il nome del file (Colonna 0) e il percorso (Colonna 1)
     const QString filename = m_resultsModel->index(row, ColumnIndex::Name).data(Qt::DisplayRole).toString();
     const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
     const QString fullPath = QDir(path).filePath(filename);
+    // 4. Verifica se l'elemento selezionato è un file o una cartella
     QFileInfo fileInfo(fullPath);
     const bool isDirectory = fileInfo.isDir();
-    // 4. Customize warning message based on item type
+    // 5. Prepara il messaggio di conferma in base al tipo di elemento
     QString warningMsg = isDirectory
         ? QStringLiteral("Are you sure you want to permanently delete this folder and all its contents?\n\n%1").arg(fullPath)
         : QStringLiteral("Are you sure you want to permanently delete this file?\n\n%1").arg(fullPath);
+    // 6. Mostra la finestra di dialogo QMessageBox per chiedere conferma
     QMessageBox::StandardButton reply;
     reply = QMessageBox::warning(
             this,
             QStringLiteral("Confirm Deletion"),
             warningMsg,
             QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No
+            QMessageBox::No // Pulsante predefinito selezionato per sicurezza
         );
     if (reply != QMessageBox::Yes)
     {
-        return;
+        return; // L'utente ha annullato l'operazione
     }
-    // 5. Delete accordingly
+    // 7. Esegue l'eliminazione fisica dal file system
     bool deleted = false;
     if (isDirectory)
     {
         QDir dir(fullPath);
-        deleted = dir.removeRecursively();
+        deleted = dir.removeRecursively(); // Cancella la cartella e tutto il suo contenuto
     }
     else
     {
-        deleted = QFile::remove(fullPath);
+        deleted = QFile::remove(fullPath); // Cancella il singolo file
     }
-    // 6. Update model if successful, otherwise show error
+    // 8. Se l'eliminazione ha avuto successo, rimuove la riga dalla tabella
     if (deleted)
     {
         m_resultsModel->removeRow(row);
     }
     else
     {
+        // Se si verificano errori (es. permessi insufficienti), mostra un messaggio di errore
         QMessageBox::critical(
             this,
             QStringLiteral("Deletion Error"),

@@ -140,6 +140,26 @@ void SearchResultsModel::addItem(const FileItem &item)
     endInsertRows();
 }
 
+bool SearchResultsModel::removeRows(int row, int count, const QModelIndex &parent)
+{
+    // 1. Controllo di sicurezza sugli indici di riga
+    if (row < 0 || count <= 0 || (row + count) > m_items.size()) {
+        return false;
+    }
+
+    // 2. Notifica alla GUI che stiamo per rimuovere righe
+    // Questo permette a QTableView e QSortFilterProxyModel di prepararsi
+    beginRemoveRows(parent, row, row + count - 1);
+
+    // 3. Rimuove effettivamente gli elementi dalla struttura dati interna C++
+    m_items.remove(row, count);
+
+    // 4. Notifica alla GUI che la rimozione è completata
+    endRemoveRows();
+
+    return true;
+}
+
 void SearchResultsModel::clear()
 {
     beginResetModel();

@@ -12,16 +12,17 @@ class SearchResultsModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    enum Column {
-            NameColumn = 0,
-            PathColumn,
-            TypeColumn,
-            ExtensionColumn,
-            SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
-            ModifiedColumn,
-            CreatedColumn,
-            ColumnCount        // Totale colonne (7)
-        };
+    enum Column
+    {
+        NameColumn = 0,
+        PathColumn,
+        TypeColumn,
+        ExtensionColumn,
+        SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
+        ModifiedColumn,
+        CreatedColumn,
+        ColumnCount        // Totale colonne (7)
+    };
     explicit SearchResultsModel(QObject *parent = nullptr);
 
     // Metodi obbligatori da sovrascrivere per QAbstractTableModel
@@ -34,7 +35,7 @@ public:
     void setItems(const QVector<FileItem> &items);
     void clear();
     void addItem(const FileItem &item);
-
+    bool removeRows(int row, int count, const QModelIndex &parent = QModelIndex()) override;
 private:
     QVector<FileItem> m_items;
 };
