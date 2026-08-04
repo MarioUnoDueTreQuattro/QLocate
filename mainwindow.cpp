@@ -12,6 +12,8 @@
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QSettings>
+#include <QProcess>
+#include <QPointer>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -82,29 +84,27 @@ void MainWindow::onResultFound(const QString &filePath)
 {
     // Rimuoviamo eventuali spazi o caratteri di a capo (\n) alla fine della stringa
     QString cleanPath = filePath.trimmed();
-
     QFileInfo fileInfo(cleanPath);
-
     // Se il file non esiste o il percorso non è valido, logghiamo un avviso
-    if (!fileInfo.exists()) {
+    if (!fileInfo.exists())
+    {
         qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << cleanPath;
     }
-
     FileItem item;
     item.name = fileInfo.fileName();
     item.path = fileInfo.absolutePath();
     item.size = fileInfo.size(); // Estrae la dimensione reale in byte
     item.modified = fileInfo.lastModified();
     item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
-
     item.extension = fileInfo.suffix().toLower();
-
-    if (fileInfo.isDir()) {
+    if (fileInfo.isDir())
+    {
         item.type = tr("Folder");
-    } else {
+    }
+    else
+    {
         item.type = item.extension.isEmpty() ? tr("File") : item.extension.toUpper();
     }
-
     m_resultsModel->addItem(item);
 }
 
@@ -176,3 +176,38 @@ void MainWindow::on_actionAbout_Qt_triggered()
     qApp->aboutQt();
 }
 
+
+void MainWindow::on_actionUpdate_database_triggered()
+{
+    auto *process = new QProcess(this);
+    const QString program = QStringLiteral("pkexec");
+    const QStringList arguments = { QStringLiteral("updatedb") };
+    // Use QPointer inside lambdas to ensure memory safety if 'process' is deleted elsewhere
+    QPointer<QProcess> safeProcess(process);
+    // Handle normal process completion
+    QObject::connect(process, &QProcess::finished, this, [this,safeProcess](int exitCode, QProcess::ExitStatus exitStatus)
+    {
+        if (!safeProcess) return;
+        if (exitStatus == QProcess::NormalExit && exitCode == 0)
+        {
+            qInfo() << "File database updated successfully.";
+            ui->statusbar->showMessage("Database updated successfully.");
+        }
+        else
+        {
+            qWarning() << "Failed to update database. Exit code:" << exitCode
+                << "Exit status:" << exitStatus;
+        }
+        safeProcess->deleteLater();
+    });
+    // Handle execution errors (e.g., pkexec not installed or process crashed)
+    QObject::connect(process, &QProcess::errorOccurred, this, [safeProcess](QProcess::ProcessError error)
+    {
+        if (!safeProcess) return;
+        qCritical() << "QProcess error occurred:" << error;
+        safeProcess->deleteLater();
+    });
+    // Start execution asynchronously
+    process->start(program, arguments);
+    ui->statusbar->showMessage("Database update started...");
+}
