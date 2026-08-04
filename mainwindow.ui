@@ -25,6 +25,13 @@
        </widget>
       </item>
       <item>
+       <widget class="QCheckBox" name="checkBoxOnlyFile">
+        <property name="text">
+         <string>Only file name</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QPushButton" name="btnSearch">
         <property name="text">
          <string>Search</string>

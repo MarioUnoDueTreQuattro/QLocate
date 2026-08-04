@@ -21,7 +21,7 @@ LocateRunner::~LocateRunner()
     cancelSearch();
 }
 
-void LocateRunner::startSearch(const QString &pattern, bool ignoreCase)
+void LocateRunner::startSearch(const QString &pattern, bool ignoreCase, bool onlyFiles)
 {
     // Terminate any running search before launching a new one
     cancelSearch();
@@ -40,6 +40,10 @@ void LocateRunner::startSearch(const QString &pattern, bool ignoreCase)
     }
     QStringList arguments;
     // Add case-insensitive flag if requested
+    if (onlyFiles)
+    {
+        arguments << QStringLiteral("-b");
+    }
     if (ignoreCase)
     {
         arguments << QStringLiteral("-i");

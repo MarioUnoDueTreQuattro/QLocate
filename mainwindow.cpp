@@ -30,12 +30,11 @@ MainWindow::MainWindow(QWidget *parent)
     , m_delegate(new FileItemDelegate(this))
     , m_locateRunner(new LocateRunner(this))
 {
+    settings = new QSettings(this);
     ui->setupUi(this);
     setupTableView();
     setupConnections();
     loadSettings();
-    connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
-    ui->statusbar->showMessage(tr("Ready"));
 }
 
 MainWindow::~MainWindow()
@@ -55,6 +54,15 @@ void MainWindow::setupTableView()
     ui->resultsTableView->setModel(m_proxyModel);
     ui->resultsTableView->setItemDelegate(m_delegate);
     ui->resultsTableView->setSortingEnabled(true);
+    ui->resultsTableView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    ui->resultsTableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    ui->resultsTableView->setWordWrap(false);
+    //m_view->setSortingEnabled(true);
+    //m_view->horizontalHeader()->setSortIndicatorShown(true);
+    ui->resultsTableView->setShowGrid(false);
+    ui->resultsTableView->setAlternatingRowColors(true);
+    ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
+    ui->resultsTableView->verticalHeader()->setMaximumSectionSize(32);
     for (int i = 0; i < ColumnIndex::ColumnCount; ++i)
     {
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));
@@ -71,10 +79,14 @@ void MainWindow::setupConnections()
     connect(m_locateRunner, &LocateRunner::searchFinished, this, &MainWindow::onSearchFinished);
     connect(m_locateRunner, &LocateRunner::errorOccurred, this, &MainWindow::onErrorOccurred);
     connect(m_locateRunner, &LocateRunner::stateChanged, this, &MainWindow::onSearchStateChanged);
+    connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
+    ui->statusbar->showMessage(tr("Ready"));
+    connect(ui->checkBoxOnlyFile, &QCheckBox::checkStateChanged, this, &MainWindow::checkBoxOnlyFileChanged);
 }
 
 void MainWindow::onSearchRequested()
 {
+    bool bOnlyFiles = ui->checkBoxOnlyFile->isChecked();
     QString pattern = ui->lineEditSearch->text().trimmed();
     if (pattern.isEmpty())
     {
@@ -83,7 +95,7 @@ void MainWindow::onSearchRequested()
     // Puliamo i risultati precedenti
     m_resultsModel->clear();
     // Avviamo la ricerca tramite LocateRunner (case insensitive per default)
-    m_locateRunner->startSearch(pattern, true);
+    m_locateRunner->startSearch(pattern, true, bOnlyFiles);
 }
 
 #include <QDebug> // Utility per stampare messaggi di controllo in console
@@ -146,31 +158,33 @@ void MainWindow::onSearchStateChanged(bool isRunning)
 
 void MainWindow::loadSettings()
 {
-    QSettings settings;
-    if (settings.contains("Geometry"))
+    //QSettings settings;
+    if (settings->contains("Geometry"))
     {
-        restoreGeometry(settings.value("Geometry").toByteArray());
+        restoreGeometry(settings->value("Geometry").toByteArray());
     }
-    if (settings.contains("WindowState"))
+    if (settings->contains("WindowState"))
     {
-        restoreState(settings.value("WindowState").toByteArray());
+        restoreState(settings->value("WindowState").toByteArray());
     }
     QHeaderView *header = ui->resultsTableView->horizontalHeader();
-    if (header && settings.contains("ColumnState"))
+    if (header && settings->contains("ColumnState"))
     {
-        header->restoreState(settings.value("ColumnState").toByteArray());
+        header->restoreState(settings->value("ColumnState").toByteArray());
     }
+    bool bOnlyFiles = settings->value("OnlyFiles", false).toBool();
+    ui->checkBoxOnlyFile->setChecked(bOnlyFiles);
 }
 
 void MainWindow::saveSettings()
 {
-    QSettings settings;
-    settings.setValue("Geometry", saveGeometry());
-    settings.setValue("WindowState", saveState());
+    //QSettings settings;
+    settings->setValue("Geometry", saveGeometry());
+    settings->setValue("WindowState", saveState());
     QHeaderView *header = ui->resultsTableView->horizontalHeader();
     if (header)
     {
-        settings.setValue("ColumnState", header->saveState());
+        settings->setValue("ColumnState", header->saveState());
     }
 }
 
@@ -426,4 +440,10 @@ void MainWindow::on_actionUpdate_database_triggered()
     // Start execution asynchronously
     process->start(program, arguments);
     ui->statusbar->showMessage("Database update started...");
+}
+
+void MainWindow::checkBoxOnlyFileChanged()
+{
+    bool bOnlyFiles = ui->checkBoxOnlyFile->isChecked();
+    settings->setValue("OnlyFiles", bOnlyFiles);
 }

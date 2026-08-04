@@ -25,7 +25,7 @@ public:
      * @param pattern Il testo da cercare (es. "*.cpp" o "documento").
      * @param ignoreCase Se true, aggiunge il flag -i a plocate.
      */
-    void startSearch(const QString &pattern, bool ignoreCase = true);
+    void startSearch(const QString &pattern, bool ignoreCase = true, bool onlyFiles=false);
 
     /**
      * @brief Annulla la ricerca in corso, se presente.

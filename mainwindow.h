@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QSettings>
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -12,7 +13,6 @@ class SearchResultsModel;
 class SearchProxyModel;
 class FileItemDelegate;
 class LocateRunner;
-
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -35,7 +35,7 @@ private slots:
     void on_actionExit_triggered();
     void on_actionAbout_Qt_triggered();
     void on_actionUpdate_database_triggered();
-
+void checkBoxOnlyFileChanged();
 private:
     void setupTableView();
     void setupConnections();
@@ -56,6 +56,7 @@ private:
 
     // Motore di ricerca asincrono
     LocateRunner *m_locateRunner{nullptr};
+    QSettings *settings;
 };
 
 #endif // MAINWINDOW_H
