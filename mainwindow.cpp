@@ -21,6 +21,9 @@
 #include <QUrl>
 #include <QDBusMessage>
 #include <QDBusConnection>
+#include <KFileItemActions>
+#include <KFileItem>
+#include <KFileItemListProperties>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -191,6 +194,7 @@ void MainWindow::saveSettings()
 void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
 {
     QModelIndex index = ui->resultsTableView->indexAt(pos);
+    const bool isRowSelected = index.isValid();
     QMenu contextMenu(this);
     // Create action instances
     QAction *copyFilenameAction = new QAction(QStringLiteral("Copy Filename"), &contextMenu);
@@ -199,7 +203,6 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
     // Enable actions only if a valid row was clicked
-    const bool isRowSelected = index.isValid();
     copyFilenameAction->setEnabled(isRowSelected);
     copyPathAction->setEnabled(isRowSelected);
     copyFullPathAction->setEnabled(isRowSelected);
@@ -216,6 +219,37 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     contextMenu.addAction(copyPathAction);
     contextMenu.addAction(copyFullPathAction);
     contextMenu.addSeparator();
+    // --- INTEGRAZIONE KIO: Sottomenu "Apri con..." ---
+    if (isRowSelected)
+    {
+        // Mappatura dall'eventuale ProxyModel al SourceModel
+        QModelIndex sourceIndex = index;
+        if (auto *proxyModel = qobject_cast<const QAbstractProxyModel * >(index.model()))
+        {
+            sourceIndex = proxyModel->mapToSource(index);
+        }
+        const int row = sourceIndex.row();
+        const QString filename = m_resultsModel->index(row, ColumnIndex::Name).data(Qt::DisplayRole).toString();
+        const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
+        QString rawFullPath = QDir(path).filePath(filename);
+        QString fullPath = QFileInfo(rawFullPath).absoluteFilePath();
+        if (!fullPath.isEmpty() && QFileInfo::exists(fullPath))
+        {
+            QUrl fileUrl = QUrl::fromLocalFile(fullPath);
+            QMimeDatabase mimeDb;
+            QMimeType mime = mimeDb.mimeTypeForFile(fullPath);
+            KFileItem item(fileUrl, mime.name());
+            KFileItemList itemList;
+            itemList << item;
+            // 1. Alloca kioActions con new impostando contextMenu come parent per garantirne la durata
+            KFileItemActions *kioActions = new KFileItemActions(&contextMenu);
+            kioActions->setParentWidget(this);
+            kioActions->setItemListProperties(KFileItemListProperties(itemList));
+            // 2. Inserisci le azioni direttamente in 'contextMenu'
+            // KIO creerà e gestirà autonomamente il sottomenu nativo "Apri con..."
+            kioActions->insertOpenWithActionsTo(nullptr, &contextMenu, QStringList());
+        }
+    }
     contextMenu.addAction(showInFileManagerAction);
     contextMenu.addSeparator();
     contextMenu.addAction(deleteAction);

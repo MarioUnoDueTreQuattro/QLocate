@@ -36,6 +36,9 @@
         <property name="text">
          <string>Search</string>
         </property>
+        <property name="icon">
+         <iconset theme="QIcon::ThemeIcon::EditFind"/>
+        </property>
         <property name="default">
          <bool>true</bool>
         </property>
@@ -45,6 +48,9 @@
        <widget class="QPushButton" name="btnStop">
         <property name="text">
          <string>Stop</string>
+        </property>
+        <property name="icon">
+         <iconset theme="QIcon::ThemeIcon::ProcessStop"/>
         </property>
        </widget>
       </item>
@@ -87,21 +93,33 @@
    <addaction name="menuHelp"/>
   </widget>
   <action name="actionExit">
+   <property name="icon">
+    <iconset theme="QIcon::ThemeIcon::ApplicationExit"/>
+   </property>
    <property name="text">
     <string>Exit</string>
    </property>
   </action>
   <action name="actionUpdate_database">
+   <property name="icon">
+    <iconset theme="QIcon::ThemeIcon::SystemReboot"/>
+   </property>
    <property name="text">
     <string>Update database</string>
    </property>
   </action>
   <action name="actionAbout_Qt">
+   <property name="icon">
+    <iconset theme="qtlogo"/>
+   </property>
    <property name="text">
     <string>About Qt</string>
    </property>
   </action>
   <action name="actionAbout_QLocate">
+   <property name="icon">
+    <iconset theme="QLocate"/>
+   </property>
    <property name="text">
     <string>About QLocate</string>
    </property>

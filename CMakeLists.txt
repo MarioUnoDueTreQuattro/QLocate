@@ -3,6 +3,9 @@ project(QLocate LANGUAGES CXX)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
 
+# 1. Cerca il singolo componente KF6KIO
+find_package(KF6KIO REQUIRED)
+
 qt_standard_project_setup()
 
 qt_add_executable(QLocate
@@ -24,6 +27,8 @@ target_link_libraries(QLocate PRIVATE
     Qt6::Gui
     Qt6::Widgets
     Qt6::DBus
+    # 2. Collega il target KF6::KIOWidgets
+    KF6::KIOWidgets
 )
 
 install(TARGETS QLocate
