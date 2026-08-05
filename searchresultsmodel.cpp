@@ -1,32 +1,40 @@
 #include "searchresultsmodel.h"
 #include <QDateTime>
-
+#include <QIcon>
+#include <QMimeDatabase>
+#include <QFileIconProvider>
+#include <QFileInfo>
+#include <QDir>
+#include <QHash>
+#include "columnindex.h"
 // Funzione helper per formattare la dimensione in formato leggibile (KB, MB, GB)
 static QString formatFileSize(qint64 bytes)
 {
-    if (bytes <= 0) {
+    if (bytes <= 0)
+    {
         return QStringLiteral("0 B");
     }
-
     const double bytesD = static_cast<double>(bytes);
     const double KB = 1024.0;
     const double MB = KB * 1024.0;
     const double GB = MB * 1024.0;
     const double TB = GB * 1024.0;
-
-    if (bytesD < KB) {
+    if (bytesD < KB)
+    {
         return QString::number(bytes) + QStringLiteral(" B");
     }
-    if (bytesD < MB) {
+    if (bytesD < MB)
+    {
         return QString::number(bytesD / KB, 'f', 2) + QStringLiteral(" KB");
     }
-    if (bytesD < GB) {
+    if (bytesD < GB)
+    {
         return QString::number(bytesD / MB, 'f', 2) + QStringLiteral(" MB");
     }
-    if (bytesD < TB) {
+    if (bytesD < TB)
+    {
         return QString::number(bytesD / GB, 'f', 2) + QStringLiteral(" GB");
     }
-
     return QString::number(bytesD / TB, 'f', 2) + QStringLiteral(" TB");
 }
 
@@ -39,7 +47,6 @@ int SearchResultsModel::rowCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
         return 0;
-
     return m_items.size();
 }
 
@@ -47,79 +54,145 @@ int SearchResultsModel::columnCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
         return 0;
-
     return ColumnCount;
 }
 
 QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid())
+    if (!index.isValid() || index.row() >= m_items.size())
         return QVariant();
-
-    if (index.row() < 0 || index.row() >= m_items.size())
-        return QVariant();
-
     const FileItem &item = m_items.at(index.row());
-
-    // 1. Testo da mostrare nella vista
-    if (role == Qt::DisplayRole) {
-        switch (index.column()) {
-        case NameColumn:
-            return item.name;
-        case PathColumn:
-            return item.path;
-        case TypeColumn:
-            return item.type;
-        case ExtensionColumn:
-            return item.extension;
-        case SizeColumn:
-            return formatFileSize(item.size); // Ora viene chiamato per l'indice colonna 4!
-        case ModifiedColumn:
-            return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
-        case CreatedColumn:
-            return item.created.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
-        default:
-            return QVariant();
+    // -------------------------------------------------------------------
+    // 1. GESTIONE ICONE (Qt::DecorationRole)
+    // -------------------------------------------------------------------
+    if (role == Qt::DecorationRole && index.column() == ColumnIndex::Name)
+    {
+        // Se item contiene già il tipo/flag cartella, usalo per evitare l'I/O di QFileInfo
+        const bool isDirectory = (item.type == QStringLiteral("Directory")) || item.extension.isEmpty();
+        // Estraiamo l'estensione o usiamo il tag cartella per la chiave di cache
+        QString cacheKey;
+        if (isDirectory)
+        {
+            cacheKey = QStringLiteral("__dir__");
+        }
+        else
+        {
+            cacheKey = item.extension.toLower();
+            if (cacheKey.isEmpty())
+            {
+                // Fallback se l'estensione non è separata nel model: usiamo QFileInfo
+                cacheKey = QFileInfo(item.name).suffix().toLower();
+                if (cacheKey.isEmpty())
+                {
+                    cacheKey = QStringLiteral("__file_no_ext__");
+                }
+            }
+        }
+        // Popoliamo la cache membro se l'icona non è ancora presente
+        if (!m_iconCache.contains(cacheKey))
+        {
+            QIcon icon;
+            if (isDirectory)
+            {
+                icon = QIcon::fromTheme(QStringLiteral("folder"));
+            }
+            else
+            {
+                const QString fullPath = QDir(item.path).filePath(item.name);
+                QMimeDatabase mimeDb;
+                QMimeType mime = mimeDb.mimeTypeForFile(fullPath, QMimeDatabase::MatchExtension);
+                if (mime.isValid())
+                {
+                    icon = QIcon::fromTheme(mime.iconName());
+                }
+            }
+            if (icon.isNull())
+            {
+                static QFileIconProvider iconProvider;
+                icon = iconProvider.icon(isDirectory ? QFileIconProvider::Folder : QFileIconProvider::File);
+            }
+            m_iconCache.insert(cacheKey, icon);
+        }
+        return m_iconCache.value(cacheKey);
+    }
+    // -------------------------------------------------------------------
+    // 2. TESTO DA MOSTRARE NELLA VISTA (Qt::DisplayRole)
+    // -------------------------------------------------------------------
+    if (role == Qt::DisplayRole)
+    {
+        switch (index.column())
+        {
+            case ColumnIndex::Name:
+                return item.name;
+            case ColumnIndex::Path:
+                return item.path;
+            case ColumnIndex::Type:
+                return item.type;
+            case ColumnIndex::Extension:
+                return item.extension;
+            case ColumnIndex::Size:
+                return formatFileSize(item.size);
+            case ColumnIndex::Modified:
+                return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
+            case ColumnIndex::Created:
+                return item.created.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
+            default:
+                return QVariant();
         }
     }
-
-    // 2. Dati grezzi per ordinamento o Delegate (es. QSortFilterProxyModel)
-    if (role == Qt::UserRole || role == Qt::EditRole) {
-        switch (index.column()) {
-        case SizeColumn:
-            return item.size; // Restituisce il valore qint64 grezzo
-        case ModifiedColumn:
-            return item.modified;
-        case CreatedColumn:
-            return item.created;
-        default:
-            return QVariant();
+    // -------------------------------------------------------------------
+    // 3. DATI GREZZI PER ORDINAMENTO / DELEGATE (Qt::UserRole / Qt::EditRole)
+    // -------------------------------------------------------------------
+    if (role == Qt::UserRole || role == Qt::EditRole)
+    {
+        switch (index.column())
+        {
+            case ColumnIndex::Name:
+                return item.name;
+            case ColumnIndex::Path:
+                return item.path;
+            case ColumnIndex::Size:
+                return item.size;
+            case ColumnIndex::Modified:
+                return item.modified;
+            case ColumnIndex::Created:
+                return item.created;
+            default:
+                return QVariant();
         }
     }
-
-    // 3. Allineamento del testo (destra per i numeri, sinistra per il testo)
-    if (role == Qt::TextAlignmentRole) {
-        if (index.column() == SizeColumn) {
+    // -------------------------------------------------------------------
+    // 4. ALLINEAMENTO DEL TESTO (Qt::TextAlignmentRole)
+    // -------------------------------------------------------------------
+    if (role == Qt::TextAlignmentRole)
+    {
+        if (index.column() == ColumnIndex::Size)
+        {
             return static_cast<int>(Qt::AlignRight | Qt::AlignVCenter);
         }
         return static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter);
     }
-
     return QVariant();
+}
+void SearchResultsModel::clearCache()
+{
+    m_iconCache.clear();
 }
 
 QVariant SearchResultsModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
-    if (orientation == Qt::Horizontal && role == Qt::DisplayRole) {
-        switch (section) {
-        case NameColumn:      return tr("Name");
-        case PathColumn:      return tr("Path");
-        case TypeColumn:      return tr("Type");
-        case ExtensionColumn: return tr("Extension");
-        case SizeColumn:      return tr("Size");
-        case ModifiedColumn:  return tr("Modified");
-        case CreatedColumn:   return tr("Created");
-        default:              return QVariant();
+    if (orientation == Qt::Horizontal && role == Qt::DisplayRole)
+    {
+        switch (section)
+        {
+            case NameColumn: return tr("Name");
+            case PathColumn: return tr("Path");
+            case TypeColumn: return tr("Type");
+            case ExtensionColumn: return tr("Extension");
+            case SizeColumn: return tr("Size");
+            case ModifiedColumn: return tr("Modified");
+            case CreatedColumn: return tr("Created");
+            default: return QVariant();
         }
     }
     return QAbstractTableModel::headerData(section, orientation, role);
@@ -143,20 +216,17 @@ void SearchResultsModel::addItem(const FileItem &item)
 bool SearchResultsModel::removeRows(int row, int count, const QModelIndex &parent)
 {
     // 1. Controllo di sicurezza sugli indici di riga
-    if (row < 0 || count <= 0 || (row + count) > m_items.size()) {
+    if (row < 0 || count <= 0 || (row + count) > m_items.size())
+    {
         return false;
     }
-
     // 2. Notifica alla GUI che stiamo per rimuovere righe
     // Questo permette a QTableView e QSortFilterProxyModel di prepararsi
     beginRemoveRows(parent, row, row + count - 1);
-
     // 3. Rimuove effettivamente gli elementi dalla struttura dati interna C++
     m_items.remove(row, count);
-
     // 4. Notifica alla GUI che la rimozione è completata
     endRemoveRows();
-
     return true;
 }
 
@@ -164,5 +234,6 @@ void SearchResultsModel::clear()
 {
     beginResetModel();
     m_items.clear();
+    m_iconCache.clear();
     endResetModel();
 }

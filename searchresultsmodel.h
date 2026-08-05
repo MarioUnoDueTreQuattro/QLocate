@@ -37,7 +37,9 @@ public:
     void addItem(const FileItem &item);
     bool removeRows(int row, int count, const QModelIndex &parent = QModelIndex()) override;
 private:
+    void clearCache();
     QVector<FileItem> m_items;
+    mutable QHash<QString, QIcon> m_iconCache;
 };
 
 #endif // SEARCHRESULTSMODEL_H

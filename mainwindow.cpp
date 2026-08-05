@@ -7,6 +7,8 @@
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
 
+#include <QFile>
+#include <QDebug> // Utility per stampare messaggi di controllo in console
 #include <QMimeDatabase>
 #include <QCloseEvent>
 #include <QFileInfo>
@@ -101,32 +103,45 @@ void MainWindow::onSearchRequested()
     m_locateRunner->startSearch(pattern, true, bOnlyFiles);
 }
 
-#include <QDebug> // Utility per stampare messaggi di controllo in console
 
 void MainWindow::onResultFound(const QString &filePath)
 {
-    // Rimuoviamo eventuali spazi o caratteri di a capo (\n) alla fine della stringa
-    QString cleanPath = filePath.trimmed();
-    QFileInfo fileInfo(cleanPath);
-    // Se il file non esiste o il percorso non è valido, logghiamo un avviso
+    const QString cleanPath = filePath.trimmed();
+    const QFileInfo fileInfo(cleanPath);
     if (!fileInfo.exists())
     {
         qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << cleanPath;
+        return; // È preferibile uscire ed evitare di aggiungere elementi non validi
     }
     FileItem item;
     item.name = fileInfo.fileName();
     item.path = fileInfo.absolutePath();
-    item.size = fileInfo.size(); // Estrae la dimensione reale in byte
+    item.size = fileInfo.size();
     item.modified = fileInfo.lastModified();
     item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
     item.extension = fileInfo.suffix().toLower();
+    // 1. Gestione specifica per le cartelle
     if (fileInfo.isDir())
     {
         item.type = tr("Folder");
     }
     else
     {
-        item.type = item.extension.isEmpty() ? tr("File") : item.extension.toUpper();
+        // 2. Uso di QMimeDatabase per i file (static per evitare riallocazioni continue ad ogni riga)
+        static const QMimeDatabase mimeDb;
+        const QMimeType mime = mimeDb.mimeTypeForFile(cleanPath, QMimeDatabase::MatchExtension);
+        if (mime.isValid() && !mime.comment().isEmpty())
+        {
+            item.type = mime.comment(); // Es: "Documento di testo C++", "Archivio ZIP", ecc.
+        }
+        else if (!item.extension.isEmpty())
+        {
+            item.type = item.extension.toUpper() + QStringLiteral(" File");
+        }
+        else
+        {
+            item.type = tr("File");
+        }
     }
     m_resultsModel->addItem(item);
 }
@@ -305,15 +320,6 @@ void MainWindow::onActionCopyFullPathTriggered()
     const QString fullPath = QDir(path).filePath(filename);
     QApplication::clipboard()->setText(fullPath);
 }
-
-#include "mainwindow.h"
-#include "ui_mainwindow.h"
-#include "columnindex.h"
-
-#include <QMessageBox>
-#include <QFile>
-#include <QDir>
-#include <QFileInfo>
 
 void MainWindow::onActionDeleteRowTriggered()
 {
