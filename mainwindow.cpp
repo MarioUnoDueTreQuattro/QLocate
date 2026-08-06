@@ -62,12 +62,16 @@ void MainWindow::setupTableView()
     ui->resultsTableView->setSelectionBehavior(QAbstractItemView::SelectRows);
     ui->resultsTableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->resultsTableView->setWordWrap(false);
+    ui->resultsTableView->verticalHeader()->setVisible(false);
     //m_view->setSortingEnabled(true);
     //m_view->horizontalHeader()->setSortIndicatorShown(true);
     ui->resultsTableView->setShowGrid(false);
     ui->resultsTableView->setAlternatingRowColors(true);
+    ui->resultsTableView->setFocusPolicy(Qt::StrongFocus);
+    ui->resultsTableView->horizontalHeader()->setStretchLastSection(true);
     ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
-    ui->resultsTableView->verticalHeader()->setMaximumSectionSize(32);
+    // ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
+    // ui->resultsTableView->verticalHeader()->setMaximumSectionSize(32);
     for (int i = 0; i < ColumnIndex::ColumnCount; ++i)
     {
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));

@@ -131,7 +131,8 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
             case ColumnIndex::Extension:
                 return item.extension;
             case ColumnIndex::Size:
-                return formatFileSize(item.size);
+                //return formatFileSize(item.size);
+                return QString();
             case ColumnIndex::Modified:
                 return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
             case ColumnIndex::Created:
