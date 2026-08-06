@@ -37,6 +37,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
+    ui->btnStop->setEnabled(false);
     setupTableView();
     setupConnections();
     loadSettings();
@@ -169,12 +170,14 @@ void MainWindow::onSearchStateChanged(bool isRunning)
     {
         ui->btnSearch->setText(tr("Searching..."));
         ui->btnSearch->setEnabled(false);
+        ui->btnStop->setEnabled(true);
         ui->statusbar->showMessage(tr("Searching..."));
     }
     else
     {
         ui->btnSearch->setText(tr("Search"));
         ui->btnSearch->setEnabled(true);
+        ui->btnStop->setEnabled(false);
     }
 }
 
