@@ -40,19 +40,19 @@ QString FileItemDelegate::formatFileSize(qint64 bytes) const
 void FileItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     // Se la colonna è la dimensione del file, applichiamo la nostra formattazione custom
-    if (index.column() == SearchResultsModel::SizeColumn) {
-        QStyleOptionViewItem opt = option;
-        initStyleOption(&opt, index);
+    // if (index.column() == SearchResultsModel::SizeColumn) {
+    //     QStyleOptionViewItem opt = option;
+    //     initStyleOption(&opt, index);
 
-        qint64 bytes = index.data(Qt::UserRole).toLongLong();
-        opt.text = formatFileSize(bytes);
+    //     qint64 bytes = index.data(Qt::UserRole).toLongLong();
+    //     opt.text = formatFileSize(bytes);
 
-        // Allineamento a destra per i numeri
-        opt.displayAlignment = Qt::AlignRight | Qt::AlignVCenter;
+    //     // Allineamento a destra per i numeri
+    //     opt.displayAlignment = Qt::AlignRight | Qt::AlignVCenter;
 
-        QApplication::style()->drawControl(QStyle::CE_ItemViewItem, &opt, painter);
-        return;
-    }
+    //     QApplication::style()->drawControl(QStyle::CE_ItemViewItem, &opt, painter);
+    //     return;
+    // }
 
     // Per le altre colonne usiamo il rendering standard di base (o l'highlighting personalizzato)
     QStyledItemDelegate::paint(painter, option, index);

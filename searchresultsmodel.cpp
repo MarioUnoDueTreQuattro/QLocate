@@ -131,8 +131,8 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
             case ColumnIndex::Extension:
                 return item.extension;
             case ColumnIndex::Size:
-                //return formatFileSize(item.size);
-                return QString();
+                return formatFileSize(item.size);
+                //return QString();
             case ColumnIndex::Modified:
                 return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
             case ColumnIndex::Created:
@@ -153,7 +153,8 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
             case ColumnIndex::Path:
                 return item.path;
             case ColumnIndex::Size:
-                return item.size;
+                //return item.size;
+                return static_cast<qint64>(item.size);
             case ColumnIndex::Modified:
                 return item.modified;
             case ColumnIndex::Created:

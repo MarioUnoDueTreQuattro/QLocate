@@ -1,6 +1,6 @@
 #include "searchresultsproxymodel.h"
 #include "columnindex.h"
-
+#include <QDateTime>
 SearchResultsProxyModel::SearchResultsProxyModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
@@ -78,4 +78,25 @@ bool SearchResultsProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex 
     }
 
     return false;
+}
+bool SearchResultsProxyModel::lessThan(const QModelIndex &sourceLeft, const QModelIndex &sourceRight) const
+{
+    int column = sourceLeft.column();
+
+    // 1. Ordinamento numerico per la colonna Dimensione (byte grezzi)
+    if (column == ColumnIndex::Size) {
+        qint64 leftBytes = sourceModel()->data(sourceLeft, Qt::UserRole).toLongLong();
+        qint64 rightBytes = sourceModel()->data(sourceRight, Qt::UserRole).toLongLong();
+        return leftBytes < rightBytes;
+    }
+
+    // 2. Ordinamento cronologico per le colonne Data Modifica e Data Creazione
+    if (column == ColumnIndex::Modified || column == ColumnIndex::Created) {
+        QDateTime leftDate = sourceModel()->data(sourceLeft, Qt::UserRole).toDateTime();
+        QDateTime rightDate = sourceModel()->data(sourceRight, Qt::UserRole).toDateTime();
+        return leftDate < rightDate;
+    }
+
+    // 3. Fallback standard per le colonne di testo (Name, Path, Extension, Type)
+    return QSortFilterProxyModel::lessThan(sourceLeft, sourceRight);
 }

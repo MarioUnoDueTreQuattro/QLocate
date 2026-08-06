@@ -10,7 +10,8 @@ SearchProxyModel::SearchProxyModel(QObject *parent)
 
 bool SearchProxyModel::lessThan(const QModelIndex &source_left, const QModelIndex &source_right) const
 {
-    // Per le colonne Size, Modified e Created usiamo il dato grezzo memorizzato in Qt::UserRole
+   qDebug() << "lessThan col:" << source_left.column() << "Expected SizeCol:" << SearchResultsModel::SizeColumn;
+   // Per le colonne Size, Modified e Created usiamo il dato grezzo memorizzato in Qt::UserRole
     int column = source_left.column();
     if (column == SearchResultsModel::SizeColumn ||
         column == SearchResultsModel::ModifiedColumn ||
@@ -18,7 +19,7 @@ bool SearchProxyModel::lessThan(const QModelIndex &source_left, const QModelInde
     {
         QVariant leftData = sourceModel()->data(source_left, Qt::UserRole);
         QVariant rightData = sourceModel()->data(source_right, Qt::UserRole);
-
+qDebug() << "Comparing bytes:" << leftData << "vs" << rightData;
         if (column == SearchResultsModel::SizeColumn) {
             return leftData.toLongLong() < rightData.toLongLong();
         }

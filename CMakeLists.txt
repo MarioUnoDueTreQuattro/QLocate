@@ -16,7 +16,7 @@ qt_add_executable(QLocate
     mainwindow.ui
     columnindex.h
     searchresultsmodel.h searchresultsmodel.cpp
-    searchproxymodel.h searchproxymodel.cpp
+
     fileitemdelegate.h fileitemdelegate.cpp
     locaterunner.h locaterunner.cpp
     fileitem.h

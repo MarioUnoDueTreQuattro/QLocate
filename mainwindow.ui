@@ -33,6 +33,19 @@
          </widget>
         </item>
         <item>
+         <widget class="QPushButton" name="btnClearSearch">
+          <property name="text">
+           <string/>
+          </property>
+          <property name="icon">
+           <iconset theme="QIcon::ThemeIcon::EditClear"/>
+          </property>
+          <property name="flat">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QCheckBox" name="checkBoxOnlyFile">
           <property name="text">
            <string>Only file name</string>
@@ -92,6 +105,19 @@
           </property>
           <property name="placeholderText">
            <string>Enter filter term...</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnClearFilter">
+          <property name="text">
+           <string/>
+          </property>
+          <property name="icon">
+           <iconset theme="QIcon::ThemeIcon::EditClear"/>
+          </property>
+          <property name="flat">
+           <bool>true</bool>
           </property>
          </widget>
         </item>

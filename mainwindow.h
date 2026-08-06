@@ -11,7 +11,6 @@ QT_END_NAMESPACE
 
 // Forward declarations per velocizzare la compilazione
 class SearchResultsModel;
-class SearchProxyModel;
 class FileItemDelegate;
 class LocateRunner;
 class MainWindow : public QMainWindow
@@ -64,6 +63,8 @@ private:
 
         qint64 m_lastElapsedTimeMs{0};
         int m_lastTotalResults{0};
+        void clearSearchText();
+        void clearFilterText();
 };
 
 #endif // MAINWINDOW_H
