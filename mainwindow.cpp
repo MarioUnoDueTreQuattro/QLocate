@@ -80,7 +80,6 @@ void MainWindow::setupTableView()
     {
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));
     }
-qDebug() << "Class name of proxy:" << ui->resultsTableView->model()->metaObject()->className();
 }
 
 void MainWindow::setupConnections()
