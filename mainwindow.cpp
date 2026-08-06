@@ -31,13 +31,15 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
     , m_resultsModel(new SearchResultsModel(this))
-    , m_proxyModel(new SearchProxyModel(this))
+    , m_proxyModel(new SearchResultsProxyModel(this))
     , m_delegate(new FileItemDelegate(this))
     , m_locateRunner(new LocateRunner(this))
 {
     settings = new QSettings(this);
     ui->setupUi(this);
     ui->btnStop->setEnabled(false);
+    ui->chkFilterName->setChecked(true);
+    onFilterColumnsChanged();
     setupTableView();
     setupConnections();
     loadSettings();
@@ -92,6 +94,16 @@ void MainWindow::setupConnections()
     connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
     ui->statusbar->showMessage(tr("Ready"));
     connect(ui->checkBoxOnlyFile, &QCheckBox::checkStateChanged, this, &MainWindow::checkBoxOnlyFileChanged);
+    connect(ui->filterLineEdit, &QLineEdit::textChanged,
+            m_proxyModel, &SearchResultsProxyModel::setFilterPattern);
+
+    // Usa &QCheckBox::toggled al posto di checkStateChanged
+    connect(ui->chkFilterName, &QCheckBox::toggled, this, &MainWindow::onFilterColumnsChanged);
+    connect(ui->chkFilterPath, &QCheckBox::toggled, this, &MainWindow::onFilterColumnsChanged);
+    connect(m_proxyModel, &QAbstractItemModel::modelReset, this, &MainWindow::updateStatusBar);
+    connect(m_proxyModel, &QAbstractItemModel::rowsInserted, this, &MainWindow::updateStatusBar);
+    connect(m_proxyModel, &QAbstractItemModel::rowsRemoved, this, &MainWindow::updateStatusBar);
+
 }
 
 void MainWindow::onSearchRequested()
@@ -153,10 +165,30 @@ void MainWindow::onResultFound(const QString &filePath)
 
 void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 {
-    QString statusMessage = tr("Search completed: %1 items found in %2 ms")
-        .arg(totalResults)
-        .arg(elapsedTimeMs);
-    ui->statusbar->showMessage(statusMessage);
+    m_lastTotalResults = totalResults;
+    m_lastElapsedTimeMs = elapsedTimeMs;
+
+    updateStatusBar();
+}
+
+void MainWindow::updateStatusBar()
+{
+    int visibleResults = m_proxyModel->rowCount();
+
+    // Se c'è un filtro attivo (mostriamo sia visibili che totali)
+    if (visibleResults != m_lastTotalResults) {
+        QString statusMessage = tr("Search completed in %1 ms: %2 of %3 items displayed")
+            .arg(m_lastElapsedTimeMs)
+            .arg(visibleResults)
+            .arg(m_lastTotalResults);
+        ui->statusbar->showMessage(statusMessage);
+    } else {
+        // Nessun filtro applicato
+        QString statusMessage = tr("Search completed in %1 ms: %2 items found")
+            .arg(m_lastElapsedTimeMs)
+            .arg(m_lastTotalResults);
+        ui->statusbar->showMessage(statusMessage);
+    }
 }
 
 void MainWindow::onErrorOccurred(const QString &errorMessage)
@@ -493,4 +525,19 @@ void MainWindow::checkBoxOnlyFileChanged()
 {
     bool bOnlyFiles = ui->checkBoxOnlyFile->isChecked();
     settings->setValue("OnlyFiles", bOnlyFiles);
+}
+
+void MainWindow::onFilterColumnsChanged()
+{
+    // Se l'utente le despunta entrambe, riattiviamo Nome per evitare lo stato vuoto
+    // if (!ui->chkFilterName->isChecked() && !ui->chkFilterPath->isChecked()) {
+    //     ui->chkFilterName->setChecked(true);
+    //     return;
+    // }
+
+    QSet<int> activeColumns;
+    if (ui->chkFilterName->isChecked()) activeColumns.insert(ColumnIndex::Name);
+    if (ui->chkFilterPath->isChecked()) activeColumns.insert(ColumnIndex::Path);
+
+    m_proxyModel->setFilterColumns(activeColumns);
 }

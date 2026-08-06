@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QSettings>
+#include "searchresultsproxymodel.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -51,12 +52,18 @@ private:
 
     // Componenti della vista e del modello
     SearchResultsModel *m_resultsModel{nullptr};
-    SearchProxyModel *m_proxyModel{nullptr};
+    SearchResultsProxyModel *m_proxyModel;
+    //SearchProxyModel *m_proxyModel{nullptr};
     FileItemDelegate *m_delegate{nullptr};
 
     // Motore di ricerca asincrono
     LocateRunner *m_locateRunner{nullptr};
     QSettings *settings;
+    void onFilterColumnsChanged();
+    void updateStatusBar();
+
+        qint64 m_lastElapsedTimeMs{0};
+        int m_lastTotalResults{0};
 };
 
 #endif // MAINWINDOW_H
