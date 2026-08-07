@@ -36,6 +36,8 @@ private slots:
     void on_actionAbout_Qt_triggered();
     void on_actionUpdate_database_triggered();
 void checkBoxOnlyFileChanged();
+void on_actionAbout_QLocate_triggered();
+
 private:
     void setupTableView();
     void setupConnections();

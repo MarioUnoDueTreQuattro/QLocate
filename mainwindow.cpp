@@ -6,6 +6,7 @@
 #include "locaterunner.h"
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
+#include "about.h"
 
 #include <QFile>
 #include <QDebug> // Utility per stampare messaggi di controllo in console
@@ -553,3 +554,10 @@ void MainWindow::onFilterColumnsChanged()
     if (ui->chkFilterPath->isChecked()) activeColumns.insert(ColumnIndex::Path);
     m_proxyModel->setFilterColumns(activeColumns);
 }
+
+void MainWindow::on_actionAbout_QLocate_triggered()
+{
+    AboutDialog aboutDlg(this);
+    aboutDlg.exec();
+}
+

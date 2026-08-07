@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.19)
 project(QLocate LANGUAGES CXX)
+set(APP_VERSION "1.0.0")
+configure_file(version.h.in version.h @ONLY)
+include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
 
@@ -21,6 +24,10 @@ qt_add_executable(QLocate
     locaterunner.h locaterunner.cpp
     fileitem.h
     searchresultsproxymodel.h searchresultsproxymodel.cpp
+    about.ui
+    about.h
+    about.cpp
+    version.h.in
 )
 
 target_link_libraries(QLocate PRIVATE
