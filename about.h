@@ -17,6 +17,8 @@ public:
     ~AboutDialog();
     void setupWidgets();
     void adjustTextEditColor();
+protected:
+    void showEvent(QShowEvent *event) override;
 private slots:
     void on_pushButtonOk_clicked();
     void on_pushButtonAboutQt_clicked();
@@ -24,6 +26,7 @@ private slots:
 private:
     Ui::AboutDialog *ui;
     QString getSystemInformationString();
+    void centerOnParent();
 };
 
 #endif // ABOUT_H

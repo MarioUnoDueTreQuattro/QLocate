@@ -1,5 +1,8 @@
 #include "about.h"
 #include "ui_about.h"
+#include <QScreen>
+#include <QGuiApplication>
+#include <QShowEvent>
 #include <QMessageBox>
 #include <QSysInfo>
 #include <QDebug>
@@ -15,7 +18,6 @@ AboutDialog::AboutDialog(QWidget *parent) :
     ui->setupUi(this);
     this->setWindowTitle("About " + qApp->applicationName());
     this->setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowCloseButtonHint);
-
     // Forza la dimensione fissa in base alla grandezza definita nel file .ui
     //this->setWindowFlags(Qt::Dialog | Qt::MSWindowsFixedSizeDialogHint);
     // ui->textEditInfo->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -99,11 +101,17 @@ void AboutDialog::adjustTextEditColor()
     );
 }
 
+void AboutDialog::showEvent(QShowEvent *event)
+{
+    QDialog::showEvent(event);
+    centerOnParent(); // Primo posizionamento preventivo
+}
+
 void AboutDialog::setupWidgets()
 {
     //QPixmap iconPix = QPixmap(":/img/img/icons8-play-96.png").scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     //QPixmap iconPix = QPixmap(":/img/img/icons8-play-96.png");
-    QPixmap iconPix = QIcon::fromTheme("QLocate").pixmap(96, 96);
+    QPixmap iconPix = QIcon::fromTheme("QLocate").pixmap(128, 128);
     // Se l'icona non viene trovata nel sistema, iconPix sarà vuota (.isNull() == true)
     if (iconPix.isNull())
     {
@@ -137,12 +145,12 @@ void AboutDialog::setupWidgets()
     {
         this->adjustTextEditHeight();
         this->adjustTextEditColor();
+        adjustSize(); // Ricalcola la dimensione del QDialog in base al nuovo QTextEdit
+        centerOnParent(); // Posiziona correttamente al centro
         // Potrebbe essere ancora utile chiamare processEvents() subito prima, ma
         // QTimer::singleShot(0, ...) è generalmente sufficiente.
         //this->setFixedSize(this->size());
-
     });
-
 }
 
 void AboutDialog::adjustTextEditHeight()
@@ -165,3 +173,31 @@ void AboutDialog::adjustTextEditHeight()
     ui->textEditInfo->setMinimumSize(ui->textEditInfo->width() + 10, newHeight);
 }
 
+void AboutDialog::centerOnParent()
+{
+    QWidget *parent = parentWidget();
+    if (parent)
+    {
+        // frameGeometry() include anche i bordi e la barra del titolo della finestra principale
+        QRect parentGeo = parent->frameGeometry();
+        int x = parentGeo.x() + (parentGeo.width() - width()) / 2;
+        int y = parentGeo.y() + (parentGeo.height() - height()) / 2;
+        move(x, y);
+    }
+    else
+    {
+        // Fallback sul centro dello schermo attivo se non c'è un parent
+        QScreen *screen = QGuiApplication::screenAt(QCursor::pos());
+        if (!screen)
+        {
+            screen = QGuiApplication::primaryScreen();
+        }
+        if (screen)
+        {
+            QRect screenGeo = screen->availableGeometry();
+            int x = screenGeo.x() + (screenGeo.width() - width()) / 2;
+            int y = screenGeo.y() + (screenGeo.height() - height()) / 2;
+            move(x, y);
+        }
+    }
+}
