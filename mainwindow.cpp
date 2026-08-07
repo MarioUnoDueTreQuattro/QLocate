@@ -106,6 +106,12 @@ void MainWindow::setupConnections()
     connect(m_proxyModel, &QAbstractItemModel::rowsRemoved, this, &MainWindow::updateStatusBar);
     connect(ui->btnClearSearch, &QPushButton::clicked, this, &MainWindow::clearSearchText);
     connect(ui->btnClearFilter, &QPushButton::clicked, this, &MainWindow::clearFilterText);
+    connect(ui->comboSizeCondition, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, &MainWindow::updateSizeFilter);
+    connect(ui->spinSizeValue, QOverload<int>::of(&QSpinBox::valueChanged),
+        this, &MainWindow::updateSizeFilter);
+    connect(ui->comboSizeUnit, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, &MainWindow::updateSizeFilter);
 }
 
 void MainWindow::clearSearchText()
@@ -553,6 +559,38 @@ void MainWindow::onFilterColumnsChanged()
     if (ui->chkFilterName->isChecked()) activeColumns.insert(ColumnIndex::Name);
     if (ui->chkFilterPath->isChecked()) activeColumns.insert(ColumnIndex::Path);
     m_proxyModel->setFilterColumns(activeColumns);
+}
+
+void MainWindow::updateSizeFilter()
+{
+    int condIndex = ui->comboSizeCondition->currentIndex();
+    // 0 = Nessun filtro attivo
+    if (condIndex == 0)
+    {
+        m_proxyModel->setSizeFilter(SearchResultsProxyModel::SizeCondition::None, 0);
+        ui->spinSizeValue->setEnabled(false);
+        ui->comboSizeUnit->setEnabled(false);
+        return;
+    }
+    ui->spinSizeValue->setEnabled(true);
+    ui->comboSizeUnit->setEnabled(true);
+    SearchResultsProxyModel::SizeCondition condition = (condIndex == 1)
+        ? SearchResultsProxyModel::SizeCondition::GreaterOrEqual
+        : SearchResultsProxyModel::SizeCondition::LessOrEqual;
+    // Conversione precisa in byte
+    double value = ui->spinSizeValue->value();
+    qint64 multiplier = 1024; // Default KB
+    QString unit = ui->comboSizeUnit->currentText().toUpper();
+    if (unit.contains(QStringLiteral("MB")))
+    {
+        multiplier = 1024 * 1024;
+    }
+    else if (unit.contains(QStringLiteral("GB")))
+    {
+        multiplier = 1024ULL * 1024ULL * 1024ULL;
+    }
+    qint64 targetBytes = static_cast<qint64>(value * multiplier);
+    m_proxyModel->setSizeFilter(condition, targetBytes);
 }
 
 void MainWindow::on_actionAbout_QLocate_triggered()

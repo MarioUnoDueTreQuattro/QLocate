@@ -45,17 +45,17 @@ void SearchResultsProxyModel::setSizeFilter(SizeCondition condition, qint64 byte
 bool SearchResultsProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
 {
     // 1. Se c'è un filtro sulla dimensione e la riga non lo supera, scarta subito
-    // if (m_sizeCondition != SizeCondition::None) {
-    //     QModelIndex sizeIdx = sourceModel()->index(sourceRow, ColumnIndex::Size, sourceParent);
-    //     qint64 fileSize = sourceModel()->data(sizeIdx, Qt::UserRole).toLongLong();
+    if (m_sizeCondition != SizeCondition::None) {
+        QModelIndex sizeIdx = sourceModel()->index(sourceRow, ColumnIndex::Size, sourceParent);
+        qint64 fileSize = sourceModel()->data(sizeIdx, Qt::UserRole).toLongLong();
 
-    //     if (m_sizeCondition == SizeCondition::GreaterOrEqual && fileSize < m_sizeThresholdBytes) {
-    //         return false;
-    //     }
-    //     if (m_sizeCondition == SizeCondition::LessOrEqual && fileSize > m_sizeThresholdBytes) {
-    //         return false;
-    //     }
-    // }
+        if (m_sizeCondition == SizeCondition::GreaterOrEqual && fileSize < m_sizeThresholdBytes) {
+            return false;
+        }
+        if (m_sizeCondition == SizeCondition::LessOrEqual && fileSize > m_sizeThresholdBytes) {
+            return false;
+        }
+    }
 
     // 2. Se non c'è testo da cercare, accetta la riga
     if (m_filterPattern.isEmpty()) {

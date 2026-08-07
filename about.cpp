@@ -139,7 +139,7 @@ void AboutDialog::setupWidgets()
         this->adjustTextEditColor();
         // Potrebbe essere ancora utile chiamare processEvents() subito prima, ma
         // QTimer::singleShot(0, ...) è generalmente sufficiente.
-        this->setFixedSize(this->size());
+        //this->setFixedSize(this->size());
 
     });
 
