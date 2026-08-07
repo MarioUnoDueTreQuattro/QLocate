@@ -11,7 +11,7 @@ SearchResultsProxyModel::SearchResultsProxyModel(QObject *parent)
 
 void SearchResultsProxyModel::setFilterPattern(const QString &pattern)
 {
-    qDebug() << __PRETTY_FUNCTION__;
+    //qDebug() << __PRETTY_FUNCTION__;
     const QString trimmedPattern = pattern.trimmed();
     if (m_filterPattern == trimmedPattern) {
         return;
