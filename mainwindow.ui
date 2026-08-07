@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>725</width>
+    <width>815</width>
     <height>410</height>
    </rect>
   </property>
@@ -210,7 +210,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>725</width>
+     <width>815</width>
      <height>17</height>
     </rect>
    </property>
@@ -248,11 +248,17 @@
    </property>
   </action>
   <action name="actionAbout_Qt">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
    <property name="icon">
     <iconset theme="qtlogo"/>
    </property>
    <property name="text">
     <string>About Qt</string>
+   </property>
+   <property name="visible">
+    <bool>false</bool>
    </property>
   </action>
   <action name="actionAbout_QLocate">
