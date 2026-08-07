@@ -25,7 +25,7 @@ public:
      * @param pattern Il testo da cercare (es. "*.cpp" o "documento").
      * @param ignoreCase Se true, aggiunge il flag -i a plocate.
      */
-    void startSearch(const QString &pattern, bool ignoreCase = true, bool onlyFiles=false);
+    void startSearch(const QString &pattern, bool ignoreCase = true, bool onlyFiles = false);
 
     /**
      * @brief Annulla la ricerca in corso, se presente.
@@ -36,7 +36,11 @@ public:
      * @brief Verifica se c'è una ricerca attualmente attiva.
      */
     bool isRunning() const;
-
+    void setPathFilter(const QString &pattern, bool invertMatch)
+    {
+        m_filterPattern = pattern.trimmed();
+        m_invertMatch = invertMatch;
+    }
 signals:
     /// Emesso ogni volta che viene estratto un nuovo percorso completo.
     void resultFound(const QString &filePath);
@@ -60,6 +64,9 @@ private:
     QByteArray m_buffer;         // Buffer per gestire righe parziali
     QElapsedTimer m_timer;       // Per misurare i millisecondi impiegati
     int m_resultCount{0};        // Contatore dei risultati
+    QString m_filterPattern;
+    bool m_invertMatch{false};
+    bool passesPathFilter(const QString &path) const;
 };
 
 #endif // LOCATERUNNER_H

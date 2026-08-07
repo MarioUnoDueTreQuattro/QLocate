@@ -67,6 +67,7 @@ private:
         int m_lastTotalResults{0};
         void clearSearchText();
         void clearFilterText();
+        void clearGrepText();
         void updateSizeFilter();
 };
 

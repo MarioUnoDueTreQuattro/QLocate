@@ -106,6 +106,7 @@ void MainWindow::setupConnections()
     connect(m_proxyModel, &QAbstractItemModel::rowsRemoved, this, &MainWindow::updateStatusBar);
     connect(ui->btnClearSearch, &QPushButton::clicked, this, &MainWindow::clearSearchText);
     connect(ui->btnClearFilter, &QPushButton::clicked, this, &MainWindow::clearFilterText);
+    connect(ui->btnClearGrep, &QPushButton::clicked, this, &MainWindow::clearGrepText);
     connect(ui->comboSizeCondition, QOverload<int>::of(&QComboBox::currentIndexChanged),
         this, &MainWindow::updateSizeFilter);
     connect(ui->spinSizeValue, QOverload<int>::of(&QSpinBox::valueChanged),
@@ -126,18 +127,26 @@ void MainWindow::clearFilterText()
     ui->filterLineEdit->setFocus();
 }
 
+void MainWindow::clearGrepText()
+{
+    ui->editPathFilter->clear();
+    ui->editPathFilter->setFocus();
+}
+
 void MainWindow::onSearchRequested()
 {
-    bool bOnlyFiles = ui->checkBoxOnlyFile->isChecked();
-    QString pattern = ui->lineEditSearch->text().trimmed();
-    if (pattern.isEmpty())
+    if (ui->lineEditSearch->text().isEmpty())
     {
         return;
     }
     // Puliamo i risultati precedenti
     m_resultsModel->clear();
     // Avviamo la ricerca tramite LocateRunner (case insensitive per default)
-    m_locateRunner->startSearch(pattern, true, bOnlyFiles);
+    m_locateRunner->setPathFilter(ui->editPathFilter->text(), ui->checkInvertPathFilter->isChecked());
+    // Avvia la ricerca plocate
+    m_locateRunner->startSearch(ui->lineEditSearch->text(),
+        true,
+        ui->checkBoxOnlyFile->isChecked());
 }
 
 
@@ -255,6 +264,7 @@ void MainWindow::loadSettings()
     int conditionIdx = settings->value(QStringLiteral("fileSize_conditionIndex"), 0).toInt();
     int sizeVal = settings->value(QStringLiteral("fileSize_sizeValue"), 0).toInt();
     int unitIdx = settings->value(QStringLiteral("fileSize_unitIndex"), 0).toInt();
+    //qDebug()<< "fileSize_conditionIndex"<<conditionIdx;
     if (conditionIdx >= 0 && conditionIdx < ui->comboSizeCondition->count())
     {
         ui->comboSizeCondition->setCurrentIndex(conditionIdx);
@@ -582,6 +592,7 @@ void MainWindow::updateSizeFilter()
         m_proxyModel->setSizeFilter(SearchResultsProxyModel::SizeCondition::None, 0);
         ui->spinSizeValue->setEnabled(false);
         ui->comboSizeUnit->setEnabled(false);
+        settings->setValue(QStringLiteral("fileSize_conditionIndex"), ui->comboSizeCondition->currentIndex());
         return;
     }
     ui->spinSizeValue->setEnabled(true);
@@ -604,6 +615,7 @@ void MainWindow::updateSizeFilter()
     qint64 targetBytes = static_cast<qint64>(value * multiplier);
     m_proxyModel->setSizeFilter(condition, targetBytes);
     settings->setValue(QStringLiteral("fileSize_conditionIndex"), ui->comboSizeCondition->currentIndex());
+    //qDebug() << "fileSize_conditionIndex"<<ui->comboSizeCondition->currentIndex();
     settings->setValue(QStringLiteral("fileSize_sizeValue"), ui->spinSizeValue->value());
     settings->setValue(QStringLiteral("fileSize_unitIndex"), ui->comboSizeUnit->currentIndex());
 }
