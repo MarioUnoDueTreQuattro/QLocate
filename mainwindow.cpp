@@ -252,6 +252,18 @@ void MainWindow::loadSettings()
     }
     bool bOnlyFiles = settings->value("OnlyFiles", false).toBool();
     ui->checkBoxOnlyFile->setChecked(bOnlyFiles);
+    int conditionIdx = settings->value(QStringLiteral("fileSize_conditionIndex"), 0).toInt();
+    int sizeVal = settings->value(QStringLiteral("fileSize_sizeValue"), 0).toInt();
+    int unitIdx = settings->value(QStringLiteral("fileSize_unitIndex"), 0).toInt();
+    if (conditionIdx >= 0 && conditionIdx < ui->comboSizeCondition->count())
+    {
+        ui->comboSizeCondition->setCurrentIndex(conditionIdx);
+    }
+    ui->spinSizeValue->setValue(sizeVal);
+    if (unitIdx >= 0 && unitIdx < ui->comboSizeUnit->count())
+    {
+        ui->comboSizeUnit->setCurrentIndex(unitIdx);
+    }
 }
 
 void MainWindow::saveSettings()
@@ -591,6 +603,9 @@ void MainWindow::updateSizeFilter()
     }
     qint64 targetBytes = static_cast<qint64>(value * multiplier);
     m_proxyModel->setSizeFilter(condition, targetBytes);
+    settings->setValue(QStringLiteral("fileSize_conditionIndex"), ui->comboSizeCondition->currentIndex());
+    settings->setValue(QStringLiteral("fileSize_sizeValue"), ui->spinSizeValue->value());
+    settings->setValue(QStringLiteral("fileSize_unitIndex"), ui->comboSizeUnit->currentIndex());
 }
 
 void MainWindow::on_actionAbout_QLocate_triggered()
