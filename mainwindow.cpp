@@ -39,7 +39,9 @@ MainWindow::MainWindow(QWidget *parent)
     settings = new QSettings(this);
     ui->setupUi(this);
     ui->btnStop->setEnabled(false);
-    ui->chkFilterName->setChecked(true);
+    ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
+    ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
+    //ui->chkFilterName->setChecked(true);
     onFilterColumnsChanged();
     setupTableView();
     setupConnections();
@@ -88,6 +90,7 @@ void MainWindow::setupConnections()
     // Pressione del pulsante "Cerca" o invio nella barra di testo
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
     connect(ui->lineEditSearch, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
+    connect(ui->editPathFilter, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     // Segnali emessi da LocateRunner
     connect(m_locateRunner, &LocateRunner::resultFound, this, &MainWindow::onResultFound);
     connect(m_locateRunner, &LocateRunner::searchFinished, this, &MainWindow::onSearchFinished);
@@ -274,6 +277,18 @@ void MainWindow::loadSettings()
     {
         ui->comboSizeUnit->setCurrentIndex(unitIdx);
     }
+    ui->checkInvertPathFilter->setChecked(settings->value("grep_invertFilter", false).toBool());
+    // Block signals for all restored UI controls during bulk population
+    // const QSignalBlocker bOnlyFiles(ui->checkBoxOnlyFile);
+    // const QSignalBlocker bCond(ui->comboSizeCondition);
+    // const QSignalBlocker bSize(ui->spinSizeValue);
+    // const QSignalBlocker bUnit(ui->comboSizeUnit);
+    // const QSignalBlocker bInvert(ui->checkInvertPathFilter);
+    // const QSignalBlocker bName(ui->chkFilterName);
+    // const QSignalBlocker bPath(ui->chkFilterPath);
+    ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
+    ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
+    //onFilterColumnsChanged();
 }
 
 void MainWindow::saveSettings()
@@ -286,6 +301,9 @@ void MainWindow::saveSettings()
     {
         settings->setValue("ColumnState", header->saveState());
     }
+    settings->setValue(QStringLiteral("grep_invertFilter"), ui->checkInvertPathFilter->isChecked());
+    settings->setValue(QStringLiteral("filter_filename"), ui->chkFilterName->isChecked());
+    settings->setValue(QStringLiteral("filter_path"), ui->chkFilterPath->isChecked());
 }
 
 void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
@@ -580,6 +598,8 @@ void MainWindow::onFilterColumnsChanged()
     QSet<int> activeColumns;
     if (ui->chkFilterName->isChecked()) activeColumns.insert(ColumnIndex::Name);
     if (ui->chkFilterPath->isChecked()) activeColumns.insert(ColumnIndex::Path);
+    settings->setValue(QStringLiteral("filter_filename"), ui->chkFilterName->isChecked());
+    settings->setValue(QStringLiteral("filter_path"), ui->chkFilterPath->isChecked());
     m_proxyModel->setFilterColumns(activeColumns);
 }
 
