@@ -87,8 +87,8 @@ void MainWindow::setupTableView()
 
 void MainWindow::setupConnections()
 {
-    // Pressione del pulsante "Cerca" o invio nella barra di testo
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
+    connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
     connect(ui->lineEditSearch, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     connect(ui->editPathFilter, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     // Segnali emessi da LocateRunner
