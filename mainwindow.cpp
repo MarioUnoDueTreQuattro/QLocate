@@ -8,6 +8,9 @@
 #include "searchresultsmodel.h"
 #include "about.h"
 
+#include <QIcon>
+#include <QPixmap>
+#include <QTransform>
 #include <QFile>
 #include <QDebug> // Utility per stampare messaggi di controllo in console
 #include <QMimeDatabase>
@@ -24,6 +27,7 @@
 #include <QUrl>
 #include <QDBusMessage>
 #include <QDBusConnection>
+#include <QLineEdit>
 #include <KFileItemActions>
 #include <KFileItem>
 #include <KFileItemListProperties>
@@ -38,10 +42,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
-    ui->btnStop->setEnabled(false);
-    ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
-    ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
-    //ui->chkFilterName->setChecked(true);
+    setupWidgets();
     onFilterColumnsChanged();
     setupTableView();
     setupConnections();
@@ -89,8 +90,9 @@ void MainWindow::setupConnections()
 {
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
     connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
-    connect(ui->lineEditSearch, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
-    connect(ui->editPathFilter, &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
+    connect(ui->comboSearch->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
+    //connect(ui->comboSearch, &QComboBox::activated, this, &MainWindow::onSearchRequested);
+    connect(ui->comboGrepFilter->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     // Segnali emessi da LocateRunner
     connect(m_locateRunner, &LocateRunner::resultFound, this, &MainWindow::onResultFound);
     connect(m_locateRunner, &LocateRunner::searchFinished, this, &MainWindow::onSearchFinished);
@@ -99,7 +101,7 @@ void MainWindow::setupConnections()
     connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
     ui->statusbar->showMessage(tr("Ready"));
     connect(ui->checkBoxOnlyFile, &QCheckBox::checkStateChanged, this, &MainWindow::checkBoxOnlyFileChanged);
-    connect(ui->filterLineEdit, &QLineEdit::textChanged,
+    connect(ui->comboTableFilter->lineEdit(), &QLineEdit::textChanged,
         m_proxyModel, &SearchResultsProxyModel::setFilterPattern);
     // Usa &QCheckBox::toggled al posto di checkStateChanged
     connect(ui->chkFilterName, &QCheckBox::toggled, this, &MainWindow::onFilterColumnsChanged);
@@ -116,38 +118,87 @@ void MainWindow::setupConnections()
         this, &MainWindow::updateSizeFilter);
     connect(ui->comboSizeUnit, QOverload<int>::of(&QComboBox::currentIndexChanged),
         this, &MainWindow::updateSizeFilter);
+    connect(ui->btnSaveSearch, &QPushButton::clicked, this, [this]()
+    {
+        saveCurrentSearchToCombo(ui->comboSearch, QStringLiteral("history_searchPattern"));
+    });
+    connect(ui->btnSaveGrep, &QPushButton::clicked, this, [this]()
+    {
+        saveCurrentSearchToCombo(ui->comboGrepFilter, QStringLiteral("history_grepPattern"));
+    });
+    connect(ui->btnSaveGrep, &QPushButton::clicked, this, [this]()
+    {
+        saveCurrentSearchToCombo(ui->comboTableFilter, QStringLiteral("history_filterPattern"));
+    });
+}
+
+void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey)
+{
+    QString newText = combo->currentText().trimmed();
+    if (newText.isEmpty() || newText.length() < 3)//MIN_SEARCH_CHARS)
+    {
+        return;
+    }
+    // Estraggo tutte le voci correnti in una QStringList
+    QStringList history;
+    for (int i = 0; i < combo->count(); ++i)
+    {
+        history.append(combo->itemText(i));
+    }
+    // Rimuovo eventuali duplicati (case-insensitive)
+    history.removeIf([&newText](const QString & item)
+    {
+        return item.compare(newText, Qt::CaseInsensitive) == 0;
+    });
+    // Inserisco il nuovo elemento in testa (MRU)
+    history.prepend(newText);
+    // Maintengo solo i primi MAX_ITEMS
+    while (history.size() > MAX_SEARCH_HISTORY_SIZE)
+    {
+        history.removeLast();
+    }
+    // Aggiorno la ComboBox bloccando i segnali per evitare loop
+    const QSignalBlocker blocker(combo);
+    combo->clear();
+    combo->addItems(history);
+    combo->setEditText(newText);
+    // Salvo in QSettings
+    settings->setValue(historyKey, history);
 }
 
 void MainWindow::clearSearchText()
 {
-    ui->lineEditSearch->clear();
-    ui->lineEditSearch->setFocus();
+    // ui->comboSearch->clear();
+    ui->comboSearch->setCurrentText("");
+    ui->comboSearch->setFocus();
 }
 
 void MainWindow::clearFilterText()
 {
-    ui->filterLineEdit->clear();
-    ui->filterLineEdit->setFocus();
+    // ui->comboTableFilter->clear();
+    ui->comboTableFilter->setCurrentText("");
+    ui->comboTableFilter->setFocus();
 }
 
 void MainWindow::clearGrepText()
 {
-    ui->editPathFilter->clear();
-    ui->editPathFilter->setFocus();
+    // ui->comboGrepFilter->clear();
+    ui->comboGrepFilter->setCurrentText("");
+    ui->comboGrepFilter->setFocus();
 }
 
 void MainWindow::onSearchRequested()
 {
-    if (ui->lineEditSearch->text().isEmpty())
+    if (ui->comboSearch->currentText().isEmpty())
     {
         return;
     }
     // Puliamo i risultati precedenti
     m_resultsModel->clear();
     // Avviamo la ricerca tramite LocateRunner (case insensitive per default)
-    m_locateRunner->setPathFilter(ui->editPathFilter->text(), ui->checkInvertPathFilter->isChecked());
+    m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText(), ui->checkInvertPathFilter->isChecked());
     // Avvia la ricerca plocate
-    m_locateRunner->startSearch(ui->lineEditSearch->text(),
+    m_locateRunner->startSearch(ui->comboSearch->currentText(),
         true,
         ui->checkBoxOnlyFile->isChecked());
 }
@@ -289,6 +340,33 @@ void MainWindow::loadSettings()
     ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
     ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
     //onFilterColumnsChanged();
+    // Ripristino storico ricerca principale
+    QStringList searchHistory = settings->value(QStringLiteral("history_searchPattern")).toStringList();
+    if (!searchHistory.isEmpty())
+    {
+        const QSignalBlocker blocker(ui->comboSearch);
+        ui->comboSearch->clear();
+        ui->comboSearch->addItems(searchHistory);
+        ui->comboSearch->setEditText(QString()); // O imposta il testo dell'ultima ricerca
+    }
+    // Ripristino storico filtro grep
+    QStringList grepHistory = settings->value(QStringLiteral("history_grepPattern")).toStringList();
+    if (!grepHistory.isEmpty())
+    {
+        const QSignalBlocker blocker(ui->comboGrepFilter);
+        ui->comboGrepFilter->clear();
+        ui->comboGrepFilter->addItems(grepHistory);
+        ui->comboGrepFilter->setEditText(QString());
+    }
+    // Ripristino storico filtro tableview
+    QStringList filterHistory = settings->value(QStringLiteral("history_filterPattern")).toStringList();
+    if (!filterHistory.isEmpty())
+    {
+        const QSignalBlocker blocker(ui->comboTableFilter);
+        ui->comboTableFilter->clear();
+        ui->comboTableFilter->addItems(filterHistory);
+        ui->comboTableFilter->setEditText(QString());
+    }
 }
 
 void MainWindow::saveSettings()
@@ -638,6 +716,30 @@ void MainWindow::updateSizeFilter()
     //qDebug() << "fileSize_conditionIndex"<<ui->comboSizeCondition->currentIndex();
     settings->setValue(QStringLiteral("fileSize_sizeValue"), ui->spinSizeValue->value());
     settings->setValue(QStringLiteral("fileSize_unitIndex"), ui->comboSizeUnit->currentIndex());
+}
+
+void MainWindow::setupWidgets()
+{
+    ui->btnStop->setEnabled(false);
+    ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
+    ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
+    //ui->chkFilterName->setChecked(true);
+    QIcon clearIcon = QIcon::fromTheme(QStringLiteral("edit-clear"));
+    // 2. Se l'icona è valida, la estraiamo e la specchiamo orizzontalmente
+    if (!clearIcon.isNull())
+    {
+        // Dimensione tipica per l'icona di un pulsante di testo (16x16 o 22x22)
+        QPixmap pixmap = clearIcon.pixmap(16, 16);
+        // Specchia orizzontalmente usando QTransform
+        QTransform transform;
+        transform.scale(-1, 1); // -1 sull'asse X per specchiare orizzontalmente
+        QPixmap flippedPixmap = pixmap.transformed(transform, Qt::SmoothTransformation);
+        // Reimposta l'icona ribaltata sui pulsanti
+        ui->btnClearSearch->setIcon(QIcon(flippedPixmap));
+        ui->btnClearGrep->setIcon(QIcon(flippedPixmap));
+        ui->btnClearFilter->setIcon(QIcon(flippedPixmap));
+    }
+    ui->comboSearch->setFocus();
 }
 
 void MainWindow::on_actionAbout_QLocate_triggered()

@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QSettings>
+#include <QComboBox>
 #include "searchresultsproxymodel.h"
 
 QT_BEGIN_NAMESPACE
@@ -69,6 +70,9 @@ private:
         void clearFilterText();
         void clearGrepText();
         void updateSizeFilter();
+        void setupWidgets();
+        void saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey);
+        const int MAX_SEARCH_HISTORY_SIZE=25;
 };
 
 #endif // MAINWINDOW_H
