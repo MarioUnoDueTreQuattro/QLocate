@@ -1,44 +1,39 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include "about.h"
 #include "columnindex.h"
 #include "fileitemdelegate.h"
 #include "locaterunner.h"
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
-#include "about.h"
 
-#include <QIcon>
-#include <QPixmap>
-#include <QTransform>
-#include <QFile>
-#include <QDebug> // Utility per stampare messaggi di controllo in console
-#include <QMimeDatabase>
+#include <KFileItem>
+#include <KFileItemActions>
+#include <KFileItemListProperties>
+#include <QClipboard>
 #include <QCloseEvent>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDebug> // Utility per stampare messaggi di controllo in console
+#include <QDesktopServices>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHeaderView>
-#include <QSettings>
-#include <QProcess>
-#include <QPointer>
-#include <QClipboard>
-#include <QDir>
-#include <QMessageBox>
-#include <QDesktopServices>
-#include <QUrl>
-#include <QDBusMessage>
-#include <QDBusConnection>
+#include <QIcon>
 #include <QLineEdit>
-#include <KFileItemActions>
-#include <KFileItem>
-#include <KFileItemListProperties>
+#include <QMessageBox>
+#include <QMimeDatabase>
+#include <QPixmap>
+#include <QPointer>
+#include <QProcess>
+#include <QSettings>
+#include <QTransform>
+#include <QUrl>
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
-    , ui(new Ui::MainWindow)
-    , m_resultsModel(new SearchResultsModel(this))
-    , m_proxyModel(new SearchResultsProxyModel(this))
-    , m_delegate(new FileItemDelegate(this))
-    , m_locateRunner(new LocateRunner(this))
+    : QMainWindow(parent), ui(new Ui::MainWindow), m_resultsModel(new SearchResultsModel(this)), m_proxyModel(new SearchResultsProxyModel(this)), m_delegate(new FileItemDelegate(this)), m_locateRunner(new LocateRunner(this))
 {
     settings = new QSettings(this);
     ui->setupUi(this);
@@ -71,8 +66,8 @@ void MainWindow::setupTableView()
     ui->resultsTableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
     ui->resultsTableView->setWordWrap(false);
     ui->resultsTableView->verticalHeader()->setVisible(false);
-    //m_view->setSortingEnabled(true);
-    //m_view->horizontalHeader()->setSortIndicatorShown(true);
+    // m_view->setSortingEnabled(true);
+    // m_view->horizontalHeader()->setSortIndicatorShown(true);
     ui->resultsTableView->setShowGrid(false);
     ui->resultsTableView->setAlternatingRowColors(true);
     ui->resultsTableView->setFocusPolicy(Qt::StrongFocus);
@@ -91,7 +86,7 @@ void MainWindow::setupConnections()
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
     connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
     connect(ui->comboSearch->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
-    //connect(ui->comboSearch, &QComboBox::activated, this, &MainWindow::onSearchRequested);
+    // connect(ui->comboSearch, &QComboBox::activated, this, &MainWindow::onSearchRequested);
     connect(ui->comboGrepFilter->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     // Segnali emessi da LocateRunner
     connect(m_locateRunner, &LocateRunner::resultFound, this, &MainWindow::onResultFound);
@@ -119,23 +114,17 @@ void MainWindow::setupConnections()
     connect(ui->comboSizeUnit, QOverload<int>::of(&QComboBox::currentIndexChanged),
         this, &MainWindow::updateSizeFilter);
     connect(ui->btnSaveSearch, &QPushButton::clicked, this, [this]()
-    {
-        saveCurrentSearchToCombo(ui->comboSearch, QStringLiteral("history_searchPattern"));
-    });
+    { saveCurrentSearchToCombo(ui->comboSearch, QStringLiteral("history_searchPattern")); });
     connect(ui->btnSaveGrep, &QPushButton::clicked, this, [this]()
-    {
-        saveCurrentSearchToCombo(ui->comboGrepFilter, QStringLiteral("history_grepPattern"));
-    });
+    { saveCurrentSearchToCombo(ui->comboGrepFilter, QStringLiteral("history_grepPattern")); });
     connect(ui->btnSaveGrep, &QPushButton::clicked, this, [this]()
-    {
-        saveCurrentSearchToCombo(ui->comboTableFilter, QStringLiteral("history_filterPattern"));
-    });
+    { saveCurrentSearchToCombo(ui->comboTableFilter, QStringLiteral("history_filterPattern")); });
 }
 
 void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey)
 {
     QString newText = combo->currentText().trimmed();
-    if (newText.isEmpty() || newText.length() < 3)//MIN_SEARCH_CHARS)
+    if (newText.isEmpty() || newText.length() < 3) // MIN_SEARCH_CHARS)
     {
         return;
     }
@@ -147,9 +136,7 @@ void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &histo
     }
     // Rimuovo eventuali duplicati (case-insensitive)
     history.removeIf([&newText](const QString & item)
-    {
-        return item.compare(newText, Qt::CaseInsensitive) == 0;
-    });
+    { return item.compare(newText, Qt::CaseInsensitive) == 0; });
     // Inserisco il nuovo elemento in testa (MRU)
     history.prepend(newText);
     // Maintengo solo i primi MAX_ITEMS
@@ -299,7 +286,7 @@ void MainWindow::onSearchStateChanged(bool isRunning)
 
 void MainWindow::loadSettings()
 {
-    //QSettings settings;
+    // QSettings settings;
     if (settings->contains("Geometry"))
     {
         restoreGeometry(settings->value("Geometry").toByteArray());
@@ -318,7 +305,7 @@ void MainWindow::loadSettings()
     int conditionIdx = settings->value(QStringLiteral("fileSize_conditionIndex"), 0).toInt();
     int sizeVal = settings->value(QStringLiteral("fileSize_sizeValue"), 0).toInt();
     int unitIdx = settings->value(QStringLiteral("fileSize_unitIndex"), 0).toInt();
-    //qDebug()<< "fileSize_conditionIndex"<<conditionIdx;
+    // qDebug()<< "fileSize_conditionIndex"<<conditionIdx;
     if (conditionIdx >= 0 && conditionIdx < ui->comboSizeCondition->count())
     {
         ui->comboSizeCondition->setCurrentIndex(conditionIdx);
@@ -339,7 +326,7 @@ void MainWindow::loadSettings()
     // const QSignalBlocker bPath(ui->chkFilterPath);
     ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
     ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
-    //onFilterColumnsChanged();
+    // onFilterColumnsChanged();
     // Ripristino storico ricerca principale
     QStringList searchHistory = settings->value(QStringLiteral("history_searchPattern")).toStringList();
     if (!searchHistory.isEmpty())
@@ -371,7 +358,7 @@ void MainWindow::loadSettings()
 
 void MainWindow::saveSettings()
 {
-    //QSettings settings;
+    // QSettings settings;
     settings->setValue("Geometry", saveGeometry());
     settings->setValue("WindowState", saveState());
     QHeaderView *header = ui->resultsTableView->horizontalHeader();
@@ -417,7 +404,7 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     {
         // Mappatura dall'eventuale ProxyModel al SourceModel
         QModelIndex sourceIndex = index;
-        if (auto *proxyModel = qobject_cast<const QAbstractProxyModel * >(index.model()))
+        if (auto *proxyModel = qobject_cast<const QAbstractProxyModel *>(index.model()))
         {
             sourceIndex = proxyModel->mapToSource(index);
         }
@@ -560,8 +547,7 @@ void MainWindow::onActionDeleteRowTriggered()
         QMessageBox::critical(
             this,
             QStringLiteral("Deletion Error"),
-            QStringLiteral("Failed to delete the selected item. Check your system permissions.")
-        );
+            QStringLiteral("Failed to delete the selected item. Check your system permissions."));
     }
 }
 
@@ -593,9 +579,8 @@ void MainWindow::onActionShowInFileManagerTriggered()
             QStringLiteral("org.freedesktop.FileManager1"),
             QStringLiteral("/org/freedesktop/FileManager1"),
             QStringLiteral("org.freedesktop.FileManager1"),
-            QStringLiteral("ShowItems")
-        );
-    const QStringList uriList = { QUrl::fromLocalFile(canonicalPath).toString() };
+            QStringLiteral("ShowItems"));
+    const QStringList uriList = {QUrl::fromLocalFile(canonicalPath).toString()};
     message << uriList << QStringLiteral(""); // Empty startup ID
     QDBusMessage response = QDBusConnection::sessionBus().call(message);
     // If D-Bus call succeeded, we are done
@@ -629,7 +614,7 @@ void MainWindow::on_actionUpdate_database_triggered()
 {
     auto *process = new QProcess(this);
     const QString program = QStringLiteral("pkexec");
-    const QStringList arguments = { QStringLiteral("updatedb") };
+    const QStringList arguments = {QStringLiteral("updatedb")};
     // Use QPointer inside lambdas to ensure memory safety if 'process' is deleted elsewhere
     QPointer<QProcess> safeProcess(process);
     // Handle normal process completion
@@ -713,7 +698,7 @@ void MainWindow::updateSizeFilter()
     qint64 targetBytes = static_cast<qint64>(value * multiplier);
     m_proxyModel->setSizeFilter(condition, targetBytes);
     settings->setValue(QStringLiteral("fileSize_conditionIndex"), ui->comboSizeCondition->currentIndex());
-    //qDebug() << "fileSize_conditionIndex"<<ui->comboSizeCondition->currentIndex();
+    // qDebug() << "fileSize_conditionIndex"<<ui->comboSizeCondition->currentIndex();
     settings->setValue(QStringLiteral("fileSize_sizeValue"), ui->spinSizeValue->value());
     settings->setValue(QStringLiteral("fileSize_unitIndex"), ui->comboSizeUnit->currentIndex());
 }
@@ -723,7 +708,7 @@ void MainWindow::setupWidgets()
     ui->btnStop->setEnabled(false);
     ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
     ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
-    //ui->chkFilterName->setChecked(true);
+    // ui->chkFilterName->setChecked(true);
     QIcon clearIcon = QIcon::fromTheme(QStringLiteral("edit-clear"));
     // 2. Se l'icona è valida, la estraiamo e la specchiamo orizzontalmente
     if (!clearIcon.isNull())
@@ -747,4 +732,3 @@ void MainWindow::on_actionAbout_QLocate_triggered()
     AboutDialog aboutDlg(this);
     aboutDlg.exec();
 }
-

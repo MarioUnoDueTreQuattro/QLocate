@@ -15,7 +15,7 @@ AboutDialog::AboutDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::AboutDialog)
 {
-    ui->setupUi(this);
+     ui->setupUi(this);
     this->setWindowTitle("About " + qApp->applicationName());
     this->setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowCloseButtonHint);
     // Forza la dimensione fissa in base alla grandezza definita nel file .ui
