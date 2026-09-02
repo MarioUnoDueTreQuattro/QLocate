@@ -308,6 +308,7 @@ void MainWindow::onSearchStateChanged(bool isRunning)
         ui->btnSearch->setText(tr("Search"));
         ui->btnSearch->setEnabled(true);
         ui->btnStop->setEnabled(false);
+        flushPendingResults();
         m_flushTimer->stop();
     }
 }

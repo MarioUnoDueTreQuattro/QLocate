@@ -88,7 +88,7 @@ private:
     QVector<FileItem> m_pendingResults;
 
     static constexpr int FLUSH_INTERVAL_MS = 500; // Ogni quanto aggiornare la GUI (es. 250 ms)
-    static constexpr int BATCH_SIZE_THRESHOLD = 1000; // O forza il flush se accumula 500 elementi
+    static constexpr int BATCH_SIZE_THRESHOLD = 1000; // O forza il flush se accumula X elementi
 };
 
 #endif // MAINWINDOW_H
