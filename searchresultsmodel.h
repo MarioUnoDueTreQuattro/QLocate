@@ -34,6 +34,7 @@ public:
     QMimeData *mimeData(const QModelIndexList &indexes) const override;
     // Metodi per la gestione dei dati
     void setItems(const QVector<FileItem> &items);
+    void addItems(const QVector<FileItem> &newItems);
     void clear();
     void addItem(const FileItem &item);
     bool removeRows(int row, int count, const QModelIndex &parent = QModelIndex()) override;

@@ -210,6 +210,20 @@ void SearchResultsModel::setItems(const QVector<FileItem> &items)
     endResetModel();
 }
 
+void SearchResultsModel::addItems(const QVector<FileItem> &newItems)
+{
+    if (newItems.isEmpty())
+        return;
+    const int startRow = m_items.size();
+    const int count = newItems.size();
+    // Notifichiamo la view dell'inserimento dell'intero blocco
+    beginInsertRows(QModelIndex(), startRow, startRow + count - 1);
+    // Inseriamo gli elementi nel contenitore
+    m_items.reserve(m_items.size() + count);
+    m_items.append(newItems);
+    endInsertRows();
+}
+
 void SearchResultsModel::addItem(const FileItem &item)
 {
     int row = m_items.size();

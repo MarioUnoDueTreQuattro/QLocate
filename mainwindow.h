@@ -4,7 +4,10 @@
 #include <QMainWindow>
 #include <QSettings>
 #include <QComboBox>
+#include <QTimer>
+#include <QVector>
 #include "searchresultsproxymodel.h"
+#include "searchresultsmodel.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
@@ -26,6 +29,14 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private slots:
+    // Slot collegato al segnale 'resultFound' del tuo motore di ricerca
+    void onSearchResultFound(const FileItem &item);
+
+    // Slot chiamato dal timer per scaricare il buffer nel modello
+    void flushPendingResults();
+
+    // Slot chiamato quando la ricerca finisce
+    //void onSearchFinished();
     // Slot legate all'interfaccia utente
     void onSearchRequested();
     // Slot legate ai segnali di LocateRunner
@@ -36,8 +47,8 @@ private slots:
     void on_actionExit_triggered();
     void on_actionAbout_Qt_triggered();
     void on_actionUpdate_database_triggered();
-void checkBoxOnlyFileChanged();
-void on_actionAbout_QLocate_triggered();
+    void checkBoxOnlyFileChanged();
+    void on_actionAbout_QLocate_triggered();
 
 private:
     void setupTableView();
@@ -64,15 +75,20 @@ private:
     void onFilterColumnsChanged();
     void updateStatusBar();
 
-        qint64 m_lastElapsedTimeMs{0};
-        int m_lastTotalResults{0};
-        void clearSearchText();
-        void clearFilterText();
-        void clearGrepText();
-        void updateSizeFilter();
-        void setupWidgets();
-        void saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey);
-        const int MAX_SEARCH_HISTORY_SIZE=25;
+    qint64 m_lastElapsedTimeMs{0};
+    int m_lastTotalResults{0};
+    void clearSearchText();
+    void clearFilterText();
+    void clearGrepText();
+    void updateSizeFilter();
+    void setupWidgets();
+    void saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey);
+    const int MAX_SEARCH_HISTORY_SIZE = 25;
+    QTimer *m_flushTimer;
+    QVector<FileItem> m_pendingResults;
+
+    static constexpr int FLUSH_INTERVAL_MS = 500; // Ogni quanto aggiornare la GUI (es. 250 ms)
+    static constexpr int BATCH_SIZE_THRESHOLD = 1000; // O forza il flush se accumula 500 elementi
 };
 
 #endif // MAINWINDOW_H

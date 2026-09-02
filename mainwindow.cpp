@@ -42,6 +42,9 @@ MainWindow::MainWindow(QWidget *parent)
     setupTableView();
     setupConnections();
     loadSettings();
+    m_flushTimer = new QTimer(this);
+    m_flushTimer->setInterval(FLUSH_INTERVAL_MS);
+    connect(m_flushTimer, &QTimer::timeout, this, &MainWindow::flushPendingResults);
 }
 
 MainWindow::~MainWindow()
@@ -120,7 +123,7 @@ void MainWindow::setupConnections()
     { saveCurrentSearchToCombo(ui->comboSearch, QStringLiteral("history_searchPattern")); });
     connect(ui->btnSaveGrep, &QPushButton::clicked, this, [this]()
     { saveCurrentSearchToCombo(ui->comboGrepFilter, QStringLiteral("history_grepPattern")); });
-    connect(ui->btnSaveGrep, &QPushButton::clicked, this, [this]()
+    connect(ui->btnSaveFilter, &QPushButton::clicked, this, [this]()
     { saveCurrentSearchToCombo(ui->comboTableFilter, QStringLiteral("history_filterPattern")); });
 }
 
@@ -183,9 +186,16 @@ void MainWindow::onSearchRequested()
     {
         return;
     }
-    // Puliamo i risultati precedenti
+    // 1. Pulizia precedente
+    m_flushTimer->stop();
+    m_pendingResults.clear();
     m_resultsModel->clear();
-    // Avviamo la ricerca tramite LocateRunner (case insensitive per default)
+    // 2. Disabilita temporaneamente il sorting dinamico sul Proxy Model!
+    // VITALISSIMO per le prestazioni durante la ricerca: se il Proxy ordina ogni volta
+    // che aggiungi righe, la CPU va al 100%.
+    //m_proxyModel->setDynamicSortFilter(false);
+    // 3. Avvia il timer di flush
+    m_flushTimer->start();
     m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText(), ui->checkInvertPathFilter->isChecked());
     // Avvia la ricerca plocate
     m_locateRunner->startSearch(ui->comboSearch->currentText(),
@@ -201,7 +211,7 @@ void MainWindow::onResultFound(const QString &filePath)
     if (!fileInfo.exists())
     {
         qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << cleanPath;
-        return; // È preferibile uscire ed evitare di aggiungere elementi non validi
+        return;
     }
     FileItem item;
     item.name = fileInfo.fileName();
@@ -210,19 +220,17 @@ void MainWindow::onResultFound(const QString &filePath)
     item.modified = fileInfo.lastModified();
     item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
     item.extension = fileInfo.suffix().toLower();
-    // 1. Gestione specifica per le cartelle
     if (fileInfo.isDir())
     {
         item.type = tr("Folder");
     }
     else
     {
-        // 2. Uso di QMimeDatabase per i file (static per evitare riallocazioni continue ad ogni riga)
         static const QMimeDatabase mimeDb;
         const QMimeType mime = mimeDb.mimeTypeForFile(cleanPath, QMimeDatabase::MatchExtension);
         if (mime.isValid() && !mime.comment().isEmpty())
         {
-            item.type = mime.comment(); // Es: "Documento di testo C++", "Archivio ZIP", ecc.
+            item.type = mime.comment();
         }
         else if (!item.extension.isEmpty())
         {
@@ -233,13 +241,29 @@ void MainWindow::onResultFound(const QString &filePath)
             item.type = tr("File");
         }
     }
-    m_resultsModel->addItem(item);
+    // ACUMULA il risultato invece di fare l'inserimento diretto nel modello
+    m_pendingResults.append(item);
 }
+
+// void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
+// {
+// m_lastTotalResults = totalResults;
+// m_lastElapsedTimeMs = elapsedTimeMs;
+// updateStatusBar();
+// }
 
 void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 {
+    // 1. Ferma il timer del buffer
+    m_flushTimer->stop();
+    // 2. Scarica gli ultimi elementi rimasti nel buffer temporaneo
+    flushPendingResults();
+    // 3. Riavvia l'ordinamento dinamico del Proxy Model a ricerca ultimata
+    //m_proxyModel->setDynamicSortFilter(true);
+    // 4. Salva o aggiorna le variabili di stato (se le usi per la statusbar)
     m_lastTotalResults = totalResults;
     m_lastElapsedTimeMs = elapsedTimeMs;
+    // 5. Aggiorna la statusbar
     updateStatusBar();
 }
 
@@ -284,6 +308,7 @@ void MainWindow::onSearchStateChanged(bool isRunning)
         ui->btnSearch->setText(tr("Search"));
         ui->btnSearch->setEnabled(true);
         ui->btnStop->setEnabled(false);
+        m_flushTimer->stop();
     }
 }
 
@@ -357,6 +382,9 @@ void MainWindow::loadSettings()
         ui->comboTableFilter->addItems(filterHistory);
         ui->comboTableFilter->setEditText(QString());
     }
+    ui->comboSearch->setCurrentText(settings->value(QStringLiteral("comboSearch"), "").toString());
+    ui->comboGrepFilter->setCurrentText(settings->value(QStringLiteral("comboGrepFilter"), "").toString());
+    ui->comboTableFilter->setCurrentText(settings->value(QStringLiteral("comboTableFilter"), "").toString());
 }
 
 void MainWindow::saveSettings()
@@ -372,6 +400,9 @@ void MainWindow::saveSettings()
     settings->setValue(QStringLiteral("grep_invertFilter"), ui->checkInvertPathFilter->isChecked());
     settings->setValue(QStringLiteral("filter_filename"), ui->chkFilterName->isChecked());
     settings->setValue(QStringLiteral("filter_path"), ui->chkFilterPath->isChecked());
+    settings->setValue(QStringLiteral("comboSearch"), ui->comboSearch->currentText());
+    settings->setValue(QStringLiteral("comboGrepFilter"), ui->comboGrepFilter->currentText());
+    settings->setValue(QStringLiteral("comboTableFilter"), ui->comboTableFilter->currentText());
 }
 
 void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
@@ -735,3 +766,27 @@ void MainWindow::on_actionAbout_QLocate_triggered()
     AboutDialog aboutDlg(this);
     aboutDlg.exec();
 }
+
+// Callback che riceve il singolo risultato dal worker/ricerca
+void MainWindow::onSearchResultFound(const FileItem &item)
+{
+    m_pendingResults.append(item);
+    // Se il buffer diventa molto grande prima del tick del timer,
+    // forziamo uno scarico immediato per non saturare la RAM
+    if (m_pendingResults.size() >= BATCH_SIZE_THRESHOLD)
+    {
+        flushPendingResults();
+    }
+}
+
+// Scarica il buffer temporaneo nel modello
+void MainWindow::flushPendingResults()
+{
+    if (m_pendingResults.isEmpty())
+        return;
+    // Passa tutto il blocco al modello
+    m_resultsModel->addItems(m_pendingResults);
+    // Svuota il buffer per il prossimo ciclo
+    m_pendingResults.clear();
+}
+

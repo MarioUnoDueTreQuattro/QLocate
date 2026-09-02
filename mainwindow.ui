@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1029</width>
+    <width>1062</width>
     <height>303</height>
    </rect>
   </property>
@@ -470,8 +470,8 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1029</width>
-     <height>17</height>
+     <width>1062</width>
+     <height>20</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuFile">

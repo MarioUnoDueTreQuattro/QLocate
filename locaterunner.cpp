@@ -107,6 +107,7 @@ void LocateRunner::onReadyReadStandardOutput()
         }
     }
 }
+
 void LocateRunner::onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus)
 {
     Q_UNUSED(exitCode);
