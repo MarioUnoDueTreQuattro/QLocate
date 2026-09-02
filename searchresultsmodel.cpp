@@ -6,6 +6,9 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QHash>
+#include <QUrl>
+#include <QMimeData>
+#include <QSet>
 #include "columnindex.h"
 // Funzione helper per formattare la dimensione in formato leggibile (KB, MB, GB)
 static QString formatFileSize(qint64 bytes)
@@ -132,7 +135,7 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
                 return item.extension;
             case ColumnIndex::Size:
                 return formatFileSize(item.size);
-                //return QString();
+            //return QString();
             case ColumnIndex::Modified:
                 return item.modified.toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"));
             case ColumnIndex::Created:
@@ -238,4 +241,46 @@ void SearchResultsModel::clear()
     m_items.clear();
     m_iconCache.clear();
     endResetModel();
+}
+
+// -------------------------------------------------------------------
+// IMPLEMENTAZIONE DRAG & DROP
+// -------------------------------------------------------------------
+
+Qt::ItemFlags SearchResultsModel::flags(const QModelIndex &index) const
+{
+    Qt::ItemFlags defaultFlags = QAbstractTableModel::flags(index);
+    if (index.isValid())
+    {
+        // Abilita il trascinamento dell'elemento verso l'esterno
+        return defaultFlags | Qt::ItemIsDragEnabled;
+    }
+    return defaultFlags;
+}
+
+QMimeData *SearchResultsModel::mimeData(const QModelIndexList &indexes) const
+{
+    QMimeData *mimeData = new QMimeData();
+    QList<QUrl> urls;
+    QSet<int> processedRows;
+    for (const QModelIndex &index : indexes)
+    {
+        if (!index.isValid())
+            continue;
+        // Trattando la selezione a righe intere, evitiamo duplicati processando ogni riga una sola volta
+        const int row = index.row();
+        if (processedRows.contains(row))
+            continue;
+        processedRows.insert(row);
+        if (row < m_items.size())
+        {
+            const FileItem &item = m_items.at(row);
+            // Costruzione del percorso assoluto identica a MainWindow::onActionCopyFullPathTriggered
+            const QString fullPath = QDir(item.path).filePath(item.name);
+            urls.append(QUrl::fromLocalFile(fullPath));
+        }
+    }
+    // Imposta le URL con MIME type "text/uri-list", riconosciuto nativamente da tutti i File Manager
+    mimeData->setUrls(urls);
+    return mimeData;
 }

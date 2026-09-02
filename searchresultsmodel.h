@@ -3,7 +3,7 @@
 
 #include <QAbstractTableModel>
 #include <QVector>
-
+#include <QMimeData>
 // Includiamo l'header dove è definita la struct FileItem
 #include "fileitem.h"
 
@@ -30,7 +30,8 @@ public:
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
-
+    Qt::ItemFlags flags(const QModelIndex &index) const override;
+    QMimeData *mimeData(const QModelIndexList &indexes) const override;
     // Metodi per la gestione dei dati
     void setItems(const QVector<FileItem> &items);
     void clear();

@@ -75,6 +75,9 @@ void MainWindow::setupTableView()
     ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
     // ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
     // ui->resultsTableView->verticalHeader()->setMaximumSectionSize(32);
+    ui->resultsTableView->setDragEnabled(true);                          // Abilita il trascinamento
+    ui->resultsTableView->setDragDropMode(QAbstractItemView::DragOnly);  // Permette solo di trascinare verso l'esterno
+    ui->resultsTableView->setDefaultDropAction(Qt::CopyAction);
     for (int i = 0; i < ColumnIndex::ColumnCount; ++i)
     {
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));
