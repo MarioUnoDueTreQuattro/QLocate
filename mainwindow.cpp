@@ -190,15 +190,17 @@ void MainWindow::onSearchRequested()
     m_flushTimer->stop();
     m_pendingResults.clear();
     m_resultsModel->clear();
+    m_lastTotalResults = 0;
+    m_lastElapsedTimeMs = 0;
     // 2. Disabilita temporaneamente il sorting dinamico sul Proxy Model!
     // VITALISSIMO per le prestazioni durante la ricerca: se il Proxy ordina ogni volta
     // che aggiungi righe, la CPU va al 100%.
     //m_proxyModel->setDynamicSortFilter(false);
     // 3. Avvia il timer di flush
-    m_flushTimer->start();
-    m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText(), ui->checkInvertPathFilter->isChecked());
+    m_searchTimer.start();m_flushTimer->start();
+    m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText().trimmed(), ui->checkInvertPathFilter->isChecked());
     // Avvia la ricerca plocate
-    m_locateRunner->startSearch(ui->comboSearch->currentText(),
+    m_locateRunner->startSearch(ui->comboSearch->currentText().trimmed(),
         true,
         ui->checkBoxOnlyFile->isChecked());
 }
@@ -270,6 +272,18 @@ void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 void MainWindow::updateStatusBar()
 {
     int visibleResults = m_proxyModel->rowCount();
+
+    // Se il timer di flush è attivo, la ricerca è in corso:
+    // mostriamo sia il tempo trascorso che gli elementi trovati finora.
+    if (m_flushTimer->isActive())
+    {
+        qint64 elapsedMs = m_searchTimer.elapsed();
+        ui->statusbar->showMessage(tr("Searching... Elapsed time: %1 ms - %2 items found so far...")
+            .arg(elapsedMs)
+            .arg(visibleResults));
+        return;
+    }
+
     // Se c'è un filtro attivo (mostriamo sia visibili che totali)
     if (visibleResults != m_lastTotalResults)
     {

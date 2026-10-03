@@ -5,6 +5,7 @@
 #include <QSettings>
 #include <QComboBox>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QVector>
 #include "searchresultsproxymodel.h"
 #include "searchresultsmodel.h"
@@ -85,6 +86,7 @@ private:
     void saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey);
     const int MAX_SEARCH_HISTORY_SIZE = 25;
     QTimer *m_flushTimer;
+    QElapsedTimer m_searchTimer;
     QVector<FileItem> m_pendingResults;
 
     static constexpr int FLUSH_INTERVAL_MS = 500; // Ogni quanto aggiornare la GUI (es. 250 ms)
