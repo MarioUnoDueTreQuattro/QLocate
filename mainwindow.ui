@@ -471,7 +471,7 @@
      <x>0</x>
      <y>0</y>
      <width>1062</width>
-     <height>20</height>
+     <height>17</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuFile">
@@ -479,6 +479,7 @@
      <string>File</string>
     </property>
     <addaction name="actionUpdate_database"/>
+    <addaction name="actionSettings"/>
     <addaction name="actionExit"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
@@ -527,6 +528,14 @@
    </property>
    <property name="text">
     <string>About QLocate</string>
+   </property>
+  </action>
+  <action name="actionSettings">
+   <property name="icon">
+    <iconset theme="preferences-system"/>
+   </property>
+   <property name="text">
+    <string>Settings...</string>
    </property>
   </action>
  </widget>

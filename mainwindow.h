@@ -51,6 +51,8 @@ private slots:
     void checkBoxOnlyFileChanged();
     void on_actionAbout_QLocate_triggered();
 
+    void on_actionSettings_triggered();
+
 private:
     void setupTableView();
     void setupConnections();
@@ -91,6 +93,10 @@ private:
 
     static constexpr int FLUSH_INTERVAL_MS = 500; // Ogni quanto aggiornare la GUI (es. 250 ms)
     static constexpr int BATCH_SIZE_THRESHOLD = 1000; // O forza il flush se accumula X elementi
+
+    private slots:
+    void settingsDialogAccepted();
+
 };
 
 #endif // MAINWINDOW_H

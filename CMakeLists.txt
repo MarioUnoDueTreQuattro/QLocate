@@ -28,6 +28,9 @@ qt_add_executable(QLocate
     about.h
     about.cpp
     version.h.in
+    settings_dialog.ui
+    settings_dialog.h
+    settings_dialog.cpp
 )
 
 target_link_libraries(QLocate PRIVATE

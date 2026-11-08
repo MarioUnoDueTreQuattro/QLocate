@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include "settings_dialog.h"
 #include "about.h"
 #include "columnindex.h"
 #include "fileitemdelegate.h"
@@ -198,7 +199,7 @@ void MainWindow::onSearchRequested()
     // che aggiungi righe, la CPU va al 100%.
     //m_proxyModel->setDynamicSortFilter(false);
     // 3. Avvia il timer di flush
-    m_searchTimer.start();m_flushTimer->start();
+    m_searchTimer.start(); m_flushTimer->start();
     m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText().trimmed(), ui->checkInvertPathFilter->isChecked());
     // Avvia la ricerca plocate
     m_locateRunner->startSearch(ui->comboSearch->currentText().trimmed(),
@@ -273,7 +274,6 @@ void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 void MainWindow::updateStatusBar()
 {
     int visibleResults = m_proxyModel->rowCount();
-
     // Se il timer di flush è attivo, la ricerca è in corso:
     // mostriamo sia il tempo trascorso che gli elementi trovati finora.
     if (m_flushTimer->isActive())
@@ -284,7 +284,6 @@ void MainWindow::updateStatusBar()
             .arg(visibleResults));
         return;
     }
-
     // Se c'è un filtro attivo (mostriamo sia visibili che totali)
     if (visibleResults != m_lastTotalResults)
     {
@@ -433,7 +432,6 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     QAction *copyFullPathAction = new QAction(QStringLiteral("Copy Full Path"), &contextMenu);
     QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
     QAction *propertiesAction = new QAction(QStringLiteral("Properties"), &contextMenu);
-
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
     // Enable actions only if a valid row was clicked
     copyFilenameAction->setEnabled(isRowSelected);
@@ -481,12 +479,13 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
             // 2. Inserisci le azioni direttamente in 'contextMenu'
             // KIO creerà e gestirà autonomamente il sottomenu nativo "Apri con..."
             kioActions->insertOpenWithActionsTo(nullptr, &contextMenu, QStringList());
-                connect(propertiesAction, &QAction::triggered, this, [this, item]() {
-                    // Utilizza il metodo statico showDialog per visualizzare la finestra delle proprietà
-                    // Il secondo parametro è il widget genitore, che qui è this (MainWindow)
-                    KPropertiesDialog::showDialog(item, this);
-                });
-                contextMenu.addAction(propertiesAction);
+            connect(propertiesAction, &QAction::triggered, this, [this, item]()
+            {
+                // Utilizza il metodo statico showDialog per visualizzare la finestra delle proprietà
+                // Il secondo parametro è il widget genitore, che qui è this (MainWindow)
+                KPropertiesDialog::showDialog(item, this);
+            });
+            contextMenu.addAction(propertiesAction);
         }
     }
     contextMenu.addAction(showInFileManagerAction);
@@ -633,22 +632,27 @@ void MainWindow::onActionShowInFileManagerTriggered()
         return;
     }
     const QString canonicalPath = fileInfo.canonicalFilePath();
-    /*
-    // 1. Primary method: Call org.freedesktop.FileManager1 via D-Bus (native Plasma/Dolphin)
-    QDBusMessage message = QDBusMessage::createMethodCall(
-            QStringLiteral("org.freedesktop.FileManager1"),
-            QStringLiteral("/org/freedesktop/FileManager1"),
-            QStringLiteral("org.freedesktop.FileManager1"),
-            QStringLiteral("ShowItems"));
-    const QStringList uriList = {QUrl::fromLocalFile(canonicalPath).toString()};
-    message << uriList << QStringLiteral(""); // Empty startup ID
-    QDBusMessage response = QDBusConnection::sessionBus().call(message);
-    // If D-Bus call succeeded, we are done
-    if (response.type() == QDBusMessage::ReplyMessage)
+    const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
+    const bool isKde = desktop.contains("kde") || desktop.contains("plasma");
+    QSettings settings;
+    const bool forceDolphin = settings.value("ForceDolphin", !isKde).toBool();
+    if (!forceDolphin)
     {
-        return;
+        // 1. Primary method: Call org.freedesktop.FileManager1 via D-Bus (native Plasma/Dolphin)
+        QDBusMessage message = QDBusMessage::createMethodCall(
+                QStringLiteral("org.freedesktop.FileManager1"),
+                QStringLiteral("/org/freedesktop/FileManager1"),
+                QStringLiteral("org.freedesktop.FileManager1"),
+                QStringLiteral("ShowItems"));
+        const QStringList uriList = {QUrl::fromLocalFile(canonicalPath).toString()};
+        message << uriList << QStringLiteral(""); // Empty startup ID
+        QDBusMessage response = QDBusConnection::sessionBus().call(message);
+        // If D-Bus call succeeded, we are done
+        if (response.type() == QDBusMessage::ReplyMessage)
+        {
+            return;
+        }
     }
-    */
     // 2. Secondary fallback: Launch Dolphin directly with --select flag
     QStringList args;
     args << QStringLiteral("--select") << canonicalPath;
@@ -815,5 +819,19 @@ void MainWindow::flushPendingResults()
     m_resultsModel->addItems(m_pendingResults);
     // Svuota il buffer per il prossimo ciclo
     m_pendingResults.clear();
+}
+
+void MainWindow::on_actionSettings_triggered()
+{
+    SettingsDialog settingsDialog;
+    connect(&settingsDialog, SIGNAL(accepted()), this, SLOT(settingsDialogAccepted()));
+    connect(&settingsDialog, SIGNAL(applyClicked()), this, SLOT(settingsDialogAccepted()));
+    settingsDialog.exec();
+    return;
+}
+
+void MainWindow::settingsDialogAccepted()
+{
+    qDebug() << __PRETTY_FUNCTION__;
 }
 
