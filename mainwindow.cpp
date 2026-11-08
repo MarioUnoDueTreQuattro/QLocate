@@ -11,6 +11,7 @@
 #include <KFileItem>
 #include <KFileItemActions>
 #include <KFileItemListProperties>
+#include <KPropertiesDialog>
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QDBusConnection>
@@ -398,6 +399,7 @@ void MainWindow::loadSettings()
         ui->comboTableFilter->setEditText(QString());
     }
     ui->comboSearch->setCurrentText(settings->value(QStringLiteral("comboSearch"), "").toString());
+    ui->comboSearch->lineEdit()->selectAll();
     ui->comboGrepFilter->setCurrentText(settings->value(QStringLiteral("comboGrepFilter"), "").toString());
     ui->comboTableFilter->setCurrentText(settings->value(QStringLiteral("comboTableFilter"), "").toString());
 }
@@ -430,6 +432,8 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     QAction *copyPathAction = new QAction(QStringLiteral("Copy Path"), &contextMenu);
     QAction *copyFullPathAction = new QAction(QStringLiteral("Copy Full Path"), &contextMenu);
     QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
+    QAction *propertiesAction = new QAction(QStringLiteral("Properties"), &contextMenu);
+
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
     // Enable actions only if a valid row was clicked
     copyFilenameAction->setEnabled(isRowSelected);
@@ -477,6 +481,12 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
             // 2. Inserisci le azioni direttamente in 'contextMenu'
             // KIO creerà e gestirà autonomamente il sottomenu nativo "Apri con..."
             kioActions->insertOpenWithActionsTo(nullptr, &contextMenu, QStringList());
+                connect(propertiesAction, &QAction::triggered, this, [this, item]() {
+                    // Utilizza il metodo statico showDialog per visualizzare la finestra delle proprietà
+                    // Il secondo parametro è il widget genitore, che qui è this (MainWindow)
+                    KPropertiesDialog::showDialog(item, this);
+                });
+                contextMenu.addAction(propertiesAction);
         }
     }
     contextMenu.addAction(showInFileManagerAction);
@@ -623,6 +633,7 @@ void MainWindow::onActionShowInFileManagerTriggered()
         return;
     }
     const QString canonicalPath = fileInfo.canonicalFilePath();
+    /*
     // 1. Primary method: Call org.freedesktop.FileManager1 via D-Bus (native Plasma/Dolphin)
     QDBusMessage message = QDBusMessage::createMethodCall(
             QStringLiteral("org.freedesktop.FileManager1"),
@@ -637,6 +648,7 @@ void MainWindow::onActionShowInFileManagerTriggered()
     {
         return;
     }
+    */
     // 2. Secondary fallback: Launch Dolphin directly with --select flag
     QStringList args;
     args << QStringLiteral("--select") << canonicalPath;
