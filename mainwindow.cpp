@@ -433,7 +433,7 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
     showInFileManagerAction->setIcon(QIcon::fromTheme("system-file-manager"));
     QAction *propertiesAction = new QAction(QStringLiteral("Properties"), &contextMenu);
-    propertiesAction->setIcon(QIcon::fromTheme("info"));
+    propertiesAction->setIcon(QIcon::fromTheme("dialog-object-properties"));
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
     deleteAction->setIcon(QIcon::fromTheme("delete"));
     // Enable actions only if a valid row was clicked
@@ -442,6 +442,7 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     copyFullPathAction->setEnabled(isRowSelected);
     showInFileManagerAction->setEnabled(isRowSelected);
     deleteAction->setEnabled(isRowSelected);
+    propertiesAction->setEnabled(isRowSelected);
     // Connect signals to slots
     connect(copyFilenameAction, &QAction::triggered, this, &MainWindow::onActionCopyFilenameTriggered);
     connect(copyPathAction, &QAction::triggered, this, &MainWindow::onActionCopyPathTriggered);
