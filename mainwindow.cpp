@@ -202,9 +202,9 @@ void MainWindow::onSearchRequested()
     m_searchTimer.start(); m_flushTimer->start();
     m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText().trimmed(), ui->checkInvertPathFilter->isChecked());
     // Avvia la ricerca plocate
-    m_locateRunner->startSearch(ui->comboSearch->currentText().trimmed(),
-        true,
-        ui->checkBoxOnlyFile->isChecked());
+    QString sSearchText = ui->comboSearch->currentText().trimmed();
+    this->setWindowTitle("QLocate - " + sSearchText);
+    m_locateRunner->startSearch(sSearchText, true, ui->checkBoxOnlyFile->isChecked());
 }
 
 
@@ -431,8 +431,11 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     QAction *copyPathAction = new QAction(QStringLiteral("Copy Path"), &contextMenu);
     QAction *copyFullPathAction = new QAction(QStringLiteral("Copy Full Path"), &contextMenu);
     QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
+    showInFileManagerAction->setIcon(QIcon::fromTheme("system-file-manager"));
     QAction *propertiesAction = new QAction(QStringLiteral("Properties"), &contextMenu);
+    propertiesAction->setIcon(QIcon::fromTheme("info"));
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
+    deleteAction->setIcon(QIcon::fromTheme("delete"));
     // Enable actions only if a valid row was clicked
     copyFilenameAction->setEnabled(isRowSelected);
     copyPathAction->setEnabled(isRowSelected);
@@ -485,10 +488,10 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
                 // Il secondo parametro è il widget genitore, che qui è this (MainWindow)
                 KPropertiesDialog::showDialog(item, this);
             });
-            contextMenu.addAction(propertiesAction);
         }
     }
     contextMenu.addAction(showInFileManagerAction);
+    contextMenu.addAction(propertiesAction);
     contextMenu.addSeparator();
     contextMenu.addAction(deleteAction);
     // Show menu at global cursor position
