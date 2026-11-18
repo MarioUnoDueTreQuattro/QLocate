@@ -226,7 +226,7 @@ void MainWindow::onResultFound(const QString &filePath)
     item.extension = fileInfo.suffix().toLower();
     if (fileInfo.isDir())
     {
-        item.type = tr("Folder");
+        item.type = "Folder";
     }
     else
     {
@@ -242,7 +242,7 @@ void MainWindow::onResultFound(const QString &filePath)
         }
         else
         {
-            item.type = tr("File");
+            item.type = "File";
         }
     }
     // ACUMULA il risultato invece di fare l'inserimento diretto nel modello
@@ -279,7 +279,7 @@ void MainWindow::updateStatusBar()
     if (m_flushTimer->isActive())
     {
         qint64 elapsedMs = m_searchTimer.elapsed();
-        ui->statusbar->showMessage(tr("Searching... Elapsed time: %1 ms - %2 items found so far...")
+        ui->statusbar->showMessage(QString("Searching... Elapsed time: %1 ms - %2 items found so far...")
             .arg(elapsedMs)
             .arg(visibleResults));
         return;
@@ -287,7 +287,7 @@ void MainWindow::updateStatusBar()
     // Se c'è un filtro attivo (mostriamo sia visibili che totali)
     if (visibleResults != m_lastTotalResults)
     {
-        QString statusMessage = tr("Search completed in %1 ms: %2 of %3 items displayed")
+        QString statusMessage = QString("Search completed in %1 ms: %2 of %3 items displayed")
             .arg(m_lastElapsedTimeMs)
             .arg(visibleResults)
             .arg(m_lastTotalResults);
@@ -296,7 +296,7 @@ void MainWindow::updateStatusBar()
     else
     {
         // Nessun filtro applicato
-        QString statusMessage = tr("Search completed in %1 ms: %2 items found")
+        QString statusMessage = QString("Search completed in %1 ms: %2 items found")
             .arg(m_lastElapsedTimeMs)
             .arg(m_lastTotalResults);
         ui->statusbar->showMessage(statusMessage);
