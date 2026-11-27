@@ -91,8 +91,8 @@ private:
     QElapsedTimer m_searchTimer;
     QVector<FileItem> m_pendingResults;
 
-    static constexpr int FLUSH_INTERVAL_MS = 500; // Ogni quanto aggiornare la GUI (es. 250 ms)
-    static constexpr int BATCH_SIZE_THRESHOLD = 1000; // O forza il flush se accumula X elementi
+    static constexpr int FLUSH_INTERVAL_MS = 1000; // Ogni quanto aggiornare la GUI (es. 250 ms)
+    static constexpr int BATCH_SIZE_THRESHOLD = 2000; // O forza il flush se accumula X elementi
 
     private slots:
     void settingsDialogAccepted();
