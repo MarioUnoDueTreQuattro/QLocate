@@ -48,6 +48,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_flushTimer = new QTimer(this);
     m_flushTimer->setInterval(FLUSH_INTERVAL_MS);
     connect(m_flushTimer, &QTimer::timeout, this, &MainWindow::flushPendingResults);
+    updateExportActions();
 }
 
 MainWindow::~MainWindow()
@@ -129,14 +130,21 @@ void MainWindow::setupConnections()
     connect(ui->btnSaveFilter, &QPushButton::clicked, this, [this]()
     { saveCurrentSearchToCombo(ui->comboTableFilter, QStringLiteral("history_filterPattern")); });
     connect(ui->actionCopy_to_clipboard, SIGNAL(triggered()),
-            this, SLOT(copyTableToClipboard()));
+        this, SLOT(copyTableToClipboard()));
     connect(ui->actionExport_to_CSV, SIGNAL(triggered()),
-            this, SLOT(exportTableToCsv()));
+        this, SLOT(exportTableToCsv()));
     connect(ui->actionCopy_path_list_to_clipboard, SIGNAL(triggered()),
-            this, SLOT(copyPathsToClipboard()));
+        this, SLOT(copyPathsToClipboard()));
     connect(ui->actionCopy_URLs_to_clipboard, SIGNAL(triggered()),
-            this, SLOT(copyFilesToClipboard()));
-
+        this, SLOT(copyFilesToClipboard()));
+    // connect(m_proxyModel, SIGNAL(rowsInserted(QModelIndex, int, int)),
+    //     this, SLOT(updateExportActions()));
+    // connect(m_proxyModel, SIGNAL(rowsRemoved(QModelIndex, int, int)),
+    //     this, SLOT(updateExportActions()));
+    connect(m_proxyModel, SIGNAL(modelReset()),
+        this, SLOT(updateExportActions()));
+    connect(m_proxyModel, SIGNAL(layoutChanged()),
+        this, SLOT(updateExportActions()));
 }
 
 void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey)
@@ -215,6 +223,7 @@ void MainWindow::onSearchRequested()
     QString sSearchText = ui->comboSearch->currentText().trimmed();
     this->setWindowTitle("QLocate - " + sSearchText);
     m_locateRunner->startSearch(sSearchText, true, ui->checkBoxOnlyFile->isChecked());
+    updateExportActions();
 }
 
 
@@ -311,6 +320,7 @@ void MainWindow::updateStatusBar()
             .arg(m_lastTotalResults);
         ui->statusbar->showMessage(statusMessage);
     }
+    updateExportActions();
 }
 
 void MainWindow::onErrorOccurred(const QString &errorMessage)
@@ -866,6 +876,8 @@ void MainWindow::copyTableToClipboard()
     // Tab separator: pastes directly into Excel/LibreOffice cells
     const QString text = buildCsvText(QLatin1Char('\t'));
     QGuiApplication::clipboard()->setText(text);
+    ui->statusbar->showMessage("Table copied to the clipboard.");
+
 }
 
 void MainWindow::copyPathsToClipboard()
@@ -873,15 +885,14 @@ void MainWindow::copyPathsToClipboard()
     QAbstractItemModel *model = ui->resultsTableView->model();
     if (model == nullptr || model->rowCount() == 0)
         return;
-
     // Selection if there is one, otherwise the whole table
     const QList<int> rows = rowsForFileExport();
-
     CsvExporter exporter;
     const QString text = exporter.toPathList(model, rows, QLatin1Char('\n'));
-
     // Plain text only: light even with a very large list
     QGuiApplication::clipboard()->setText(text);
+    ui->statusbar->showMessage("List of paths copied to the clipboard.");
+
 }
 
 void MainWindow::copyFilesToClipboard()
@@ -889,33 +900,32 @@ void MainWindow::copyFilesToClipboard()
     QAbstractItemModel *model = ui->resultsTableView->model();
     if (model == nullptr || model->rowCount() == 0)
         return;
-
     const QList<int> rows = rowsForFileExport();
-
     CsvExporter exporter;
-
     // URLs only: pasting into a file manager gives the files
     QMimeData *mimeData = new QMimeData();
     mimeData->setUrls(exporter.toUrlList(model, rows));
-
     // The clipboard takes ownership of mimeData
     QGuiApplication::clipboard()->setMimeData(mimeData);
+    ui->statusbar->showMessage("List of files copied to the clipboard.");
 }
 
 void MainWindow::exportTableToCsv()
 {
     const QString filePath = QFileDialog::getSaveFileName(
-        this, tr("Export CSV"),
-        exportDirectory() + QLatin1String("/results.csv"),
-        tr("CSV files (*.csv);;All files (*)"));
+            this, tr("Export CSV"),
+            exportDirectory() + QLatin1String("/results.csv"),
+            tr("CSV files (*.csv);;All files (*)"));
     if (filePath.isEmpty())
         return;
-     rememberExportDirectory(filePath);
+    rememberExportDirectory(filePath);
     CsvExporter exporter;
     QString errorMessage;
     const QString text = buildCsvText(QLatin1Char(';'));
     if (!exporter.saveToFile(text, filePath, &errorMessage))
         QMessageBox::warning(this, tr("Export CSV"), errorMessage);
+    else     ui->statusbar->showMessage("Exported to CSV file.");
+
 }
 
 QList<int> MainWindow::rowsForFileExport() const
@@ -931,11 +941,9 @@ QString MainWindow::exportDirectory() const
 {
     const QString savedDirectory =
         settings->value(QStringLiteral("export/lastDirectory")).toString();
-
     // The saved folder may have been removed or unmounted since last time
     if (!savedDirectory.isEmpty() && QDir(savedDirectory).exists())
         return savedDirectory;
-
     return QDir::homePath();
 }
 
@@ -943,4 +951,16 @@ void MainWindow::rememberExportDirectory(const QString &filePath)
 {
     const QString directory = QFileInfo(filePath).absolutePath();
     settings->setValue(QStringLiteral("export/lastDirectory"), directory);
+}
+
+void MainWindow::updateExportActions()
+{
+    QAbstractItemModel *model = ui->resultsTableView->model();
+    const bool hasResults = (model != nullptr && model->rowCount() > 0);
+    ui->actionCopy_path_list_to_clipboard->setEnabled(hasResults);
+    ui->actionCopy_to_clipboard->setEnabled(hasResults);
+    ui->actionCopy_URLs_to_clipboard->setEnabled(hasResults);
+    ui->actionExport_to_CSV->setEnabled(hasResults);
+    // ui->actionExportTxtNul->setEnabled(hasResults);
+    // ui->actionExportCsv->setEnabled(hasResults);
 }

@@ -470,6 +470,9 @@
     <property name="title">
      <string>File</string>
     </property>
+    <property name="toolTipsVisible">
+     <bool>false</bool>
+    </property>
     <addaction name="actionCopy_path_list_to_clipboard"/>
     <addaction name="actionCopy_to_clipboard"/>
     <addaction name="actionExport_to_CSV"/>

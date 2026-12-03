@@ -97,6 +97,7 @@ private:
     QString exportDirectory() const;
     void rememberExportDirectory(const QString &filePath);
 private slots:
+    void updateExportActions();
     void settingsDialogAccepted();
     void copyTableToClipboard();
     void copyPathsToClipboard();   // text only
