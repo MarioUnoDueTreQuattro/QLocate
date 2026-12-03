@@ -90,12 +90,19 @@ private:
     QTimer *m_flushTimer;
     QElapsedTimer m_searchTimer;
     QVector<FileItem> m_pendingResults;
-
     static constexpr int FLUSH_INTERVAL_MS = 1000; // Ogni quanto aggiornare la GUI (es. 250 ms)
     static constexpr int BATCH_SIZE_THRESHOLD = 2000; // O forza il flush se accumula X elementi
-
-    private slots:
+    QString buildCsvText(QChar separator) const;
+    QList<int> rowsForFileExport() const;
+    QString exportDirectory() const;
+    void rememberExportDirectory(const QString &filePath);
+private slots:
     void settingsDialogAccepted();
+    void copyTableToClipboard();
+    void copyPathsToClipboard();   // text only
+    void copyFilesToClipboard();   // file URLs only
+    void exportTableToCsv();
+
 
 };
 

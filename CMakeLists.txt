@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(QLocate LANGUAGES CXX)
-set(APP_VERSION "1.0.1")
+set(APP_VERSION "1.0.2")
 configure_file(version.h.in version.h @ONLY)
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
@@ -31,6 +31,7 @@ qt_add_executable(QLocate
     settings_dialog.ui
     settings_dialog.h
     settings_dialog.cpp
+    csvexporter.h csvexporter.cpp
 )
 
 target_link_libraries(QLocate PRIVATE

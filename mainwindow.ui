@@ -466,20 +466,18 @@
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <widget class="QMenuBar" name="menuBar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>1062</width>
-     <height>17</height>
-    </rect>
-   </property>
    <widget class="QMenu" name="menuFile">
     <property name="title">
      <string>File</string>
     </property>
-    <addaction name="actionUpdate_database"/>
+    <addaction name="actionCopy_path_list_to_clipboard"/>
+    <addaction name="actionCopy_to_clipboard"/>
+    <addaction name="actionExport_to_CSV"/>
+    <addaction name="separator"/>
+    <addaction name="actionCopy_URLs_to_clipboard"/>
+    <addaction name="separator"/>
     <addaction name="actionSettings"/>
+    <addaction name="actionUpdate_database"/>
     <addaction name="actionExit"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
@@ -536,6 +534,38 @@
    </property>
    <property name="text">
     <string>Settings...</string>
+   </property>
+  </action>
+  <action name="actionCopy_to_clipboard">
+   <property name="icon">
+    <iconset theme="edit-copy"/>
+   </property>
+   <property name="text">
+    <string>Copy results to clipboard</string>
+   </property>
+  </action>
+  <action name="actionExport_to_CSV">
+   <property name="icon">
+    <iconset theme="document-export"/>
+   </property>
+   <property name="text">
+    <string>Export results to CSV</string>
+   </property>
+  </action>
+  <action name="actionCopy_path_list_to_clipboard">
+   <property name="icon">
+    <iconset theme="edit-copy"/>
+   </property>
+   <property name="text">
+    <string>Copy path list to clipboard</string>
+   </property>
+  </action>
+  <action name="actionCopy_URLs_to_clipboard">
+   <property name="icon">
+    <iconset theme="edit-copy"/>
+   </property>
+   <property name="text">
+    <string>Copy files URL to clipboard</string>
    </property>
   </action>
  </widget>

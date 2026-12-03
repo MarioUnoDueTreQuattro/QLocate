@@ -4,7 +4,7 @@
 #include <QAbstractTableModel>
 #include <QVector>
 #include <QMimeData>
-// Includiamo l'header dove è definita la struct FileItem
+#include "columnindex.h"
 #include "fileitem.h"
 
 class SearchResultsModel : public QAbstractTableModel
@@ -12,17 +12,22 @@ class SearchResultsModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    enum Column
+    enum CustomRole
     {
-        NameColumn = 0,
-        PathColumn,
-        TypeColumn,
-        ExtensionColumn,
-        SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
-        ModifiedColumn,
-        CreatedColumn,
-        ColumnCount        // Totale colonne (7)
+        FullPathRole = Qt::UserRole + 1,  // directory + '/' + file name
+        RawSizeRole                       // size in bytes (qint64)
     };
+    // enum Column
+    // {
+    //     NameColumn = 0,
+    //     PathColumn,
+    //     TypeColumn,
+    //     ExtensionColumn,
+    //     SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
+    //     ModifiedColumn,
+    //     CreatedColumn,
+    //     ColumnCount        // Totale colonne (7)
+    // };
     explicit SearchResultsModel(QObject *parent = nullptr);
 
     // Metodi obbligatori da sovrascrivere per QAbstractTableModel

@@ -57,7 +57,7 @@ int SearchResultsModel::columnCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
         return 0;
-    return ColumnCount;
+    return ColumnIndex::ColumnCount;
 }
 
 QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
@@ -71,13 +71,13 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
     if (role == Qt::DecorationRole && index.column() == ColumnIndex::Name)
     {
         // Se item contiene già il tipo/flag cartella, usalo per evitare l'I/O di QFileInfo
-        const bool isDirectory = (item.type == QStringLiteral("Directory")) || item.extension.isEmpty();
+        const bool isDirectory = (item.type == QStringLiteral("Directory"));
         // Estraiamo l'estensione o usiamo il tag cartella per la chiave di cache
         QString cacheKey;
         if (isDirectory)
-        {
             cacheKey = QStringLiteral("__dir__");
-        }
+        else if (item.extension.isEmpty())
+            cacheKey = QStringLiteral("__file_no_ext__");
         else
         {
             cacheKey = item.extension.toLower();
@@ -118,7 +118,16 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
         }
         return m_iconCache.value(cacheKey);
     }
-    // -------------------------------------------------------------------
+    if (role == FullPathRole)
+    {
+        // Avoid a double slash when the directory is the root
+        if (item.path.endsWith(QLatin1Char('/')))
+            return item.path + item.name;
+        return item.path + QLatin1Char('/') + item.name;
+    }
+
+    if (role == RawSizeRole)
+        return static_cast<qint64>(item.size);    // -------------------------------------------------------------------
     // 2. TESTO DA MOSTRARE NELLA VISTA (Qt::DisplayRole)
     // -------------------------------------------------------------------
     if (role == Qt::DisplayRole)
@@ -190,13 +199,13 @@ QVariant SearchResultsModel::headerData(int section, Qt::Orientation orientation
     {
         switch (section)
         {
-            case NameColumn: return tr("Name");
-            case PathColumn: return tr("Path");
-            case TypeColumn: return tr("Type");
-            case ExtensionColumn: return tr("Extension");
-            case SizeColumn: return tr("Size");
-            case ModifiedColumn: return tr("Modified");
-            case CreatedColumn: return tr("Created");
+            case ColumnIndex::Name: return tr("Name");
+            case ColumnIndex::Path: return tr("Path");
+            case ColumnIndex::Type: return tr("Type");
+            case ColumnIndex::Extension: return tr("Extension");
+            case ColumnIndex::Size: return tr("Size");
+            case ColumnIndex::Modified: return tr("Modified");
+            case ColumnIndex::Created: return tr("Created");
             default: return QVariant();
         }
     }
