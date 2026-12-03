@@ -89,6 +89,9 @@ void MainWindow::setupTableView()
     {
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));
     }
+    connect(ui->resultsTableView->selectionModel(),
+            &QItemSelectionModel::selectionChanged,
+            this, &MainWindow::updateExportActions);
 }
 
 void MainWindow::setupConnections()
@@ -963,4 +966,27 @@ void MainWindow::updateExportActions()
     ui->actionExport_to_CSV->setEnabled(hasResults);
     // ui->actionExportTxtNul->setEnabled(hasResults);
     // ui->actionExportCsv->setEnabled(hasResults);
+    ui->actionSelect_all->setEnabled(hasResults);
+    ui->actionSelect_none->setEnabled(hasResults);
+
+    // Opzionale: abilita "Select none" solo se c'è almeno una riga selezionata
+    if (hasResults) {
+        const QItemSelectionModel *sel = ui->resultsTableView->selectionModel();
+        const bool hasSelection = (sel != nullptr && !sel->selectedRows().isEmpty());
+        ui->actionSelect_none->setEnabled(hasSelection);
+    }
+}
+
+void MainWindow::on_actionSelect_all_triggered()
+{
+    if (ui->resultsTableView->model())
+        ui->resultsTableView->selectAll();
+    //updateExportActions(); // per aggiornare "Select none"
+}
+
+void MainWindow::on_actionSelect_none_triggered()
+{
+    if (auto *sel = ui->resultsTableView->selectionModel())
+        sel->clearSelection();
+    //updateExportActions();
 }

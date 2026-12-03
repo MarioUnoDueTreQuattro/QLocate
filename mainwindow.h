@@ -105,6 +105,8 @@ private slots:
     void exportTableToCsv();
 
 
+    void on_actionSelect_all_triggered();
+    void on_actionSelect_none_triggered();
 };
 
 #endif // MAINWINDOW_H
