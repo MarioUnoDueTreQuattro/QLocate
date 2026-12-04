@@ -27,12 +27,14 @@ HistoryEditorDialog::HistoryEditorDialog(const QString &title,
         this, &HistoryEditorDialog::editCurrent);
     connect(ui->listHistory, &QListWidget::currentRowChanged,
         this, &HistoryEditorDialog::refreshButtons);
-    refreshButtons();
-    loadDialogGeometry();
     connect(this, &QDialog::finished, this, [this](int)
     {
         saveDialogGeometry();
     });
+    if (ui->listHistory->count() > 0)
+        ui->listHistory->setCurrentRow(0);
+    refreshButtons();
+    loadDialogGeometry();
 }
 
 HistoryEditorDialog::~HistoryEditorDialog() { delete ui; }
