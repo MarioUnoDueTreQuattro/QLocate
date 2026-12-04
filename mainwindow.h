@@ -96,6 +96,7 @@ private:
     QList<int> rowsForFileExport() const;
     QString exportDirectory() const;
     void rememberExportDirectory(const QString &filePath);
+    void installHistoryContextMenu(QComboBox *combo, const QString &historyKey);
 private slots:
     void updateExportActions();
     void settingsDialogAccepted();
@@ -107,6 +108,8 @@ private slots:
 
     void on_actionSelect_all_triggered();
     void on_actionSelect_none_triggered();
+    void editHistory(QComboBox *combo, const QString &historyKey);
+    void applyHistoryToCombo(QComboBox *combo, const QStringList &history);
 };
 
 #endif // MAINWINDOW_H

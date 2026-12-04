@@ -19,7 +19,6 @@ qt_add_executable(QLocate
     mainwindow.ui
     columnindex.h
     searchresultsmodel.h searchresultsmodel.cpp
-
     fileitemdelegate.h fileitemdelegate.cpp
     locaterunner.h locaterunner.cpp
     fileitem.h
@@ -32,6 +31,8 @@ qt_add_executable(QLocate
     settings_dialog.h
     settings_dialog.cpp
     csvexporter.h csvexporter.cpp
+    historyeditordialog.h historyeditordialog.cpp historyeditordialog.ui
+    combohistoryfilter.h
 )
 
 target_link_libraries(QLocate PRIVATE

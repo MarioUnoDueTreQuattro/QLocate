@@ -1,6 +1,8 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include "combohistoryfilter.h"
+#include "historyeditordialog.h"
 #include "settings_dialog.h"
 #include "about.h"
 #include "columnindex.h"
@@ -35,6 +37,23 @@
 #include <QTransform>
 #include <QUrl>
 
+static QStringList normalizedHistory(const QStringList &in, int maxItems)
+{
+    QStringList out;
+    out.reserve(in.size());
+    for (const QString &s : in)
+    {
+        const QString t = s.trimmed();
+        if (t.isEmpty()) continue;
+        bool dup = false;
+        for (const QString &c : out)
+            if (c.compare(t, Qt::CaseInsensitive) == 0) { dup = true; break; }
+        if (!dup) out.append(t);
+    }
+    while (out.size() > maxItems) out.removeLast();
+    return out;
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow), m_resultsModel(new SearchResultsModel(this)), m_proxyModel(new SearchResultsProxyModel(this)), m_delegate(new FileItemDelegate(this)), m_locateRunner(new LocateRunner(this))
 {
@@ -49,6 +68,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_flushTimer->setInterval(FLUSH_INTERVAL_MS);
     connect(m_flushTimer, &QTimer::timeout, this, &MainWindow::flushPendingResults);
     updateExportActions();
+    installHistoryContextMenu(ui->comboSearch, QStringLiteral("history_searchPattern"));
+    installHistoryContextMenu(ui->comboGrepFilter, QStringLiteral("history_grepPattern"));
+    installHistoryContextMenu(ui->comboTableFilter, QStringLiteral("history_filterPattern"));
 }
 
 MainWindow::~MainWindow()
@@ -90,8 +112,8 @@ void MainWindow::setupTableView()
         ui->resultsTableView->setColumnWidth(i, ColumnIndex::defaultWidth(i));
     }
     connect(ui->resultsTableView->selectionModel(),
-            &QItemSelectionModel::selectionChanged,
-            this, &MainWindow::updateExportActions);
+        &QItemSelectionModel::selectionChanged,
+        this, &MainWindow::updateExportActions);
 }
 
 void MainWindow::setupConnections()
@@ -141,9 +163,9 @@ void MainWindow::setupConnections()
     connect(ui->actionCopy_URLs_to_clipboard, SIGNAL(triggered()),
         this, SLOT(copyFilesToClipboard()));
     // connect(m_proxyModel, SIGNAL(rowsInserted(QModelIndex, int, int)),
-    //     this, SLOT(updateExportActions()));
+    // this, SLOT(updateExportActions()));
     // connect(m_proxyModel, SIGNAL(rowsRemoved(QModelIndex, int, int)),
-    //     this, SLOT(updateExportActions()));
+    // this, SLOT(updateExportActions()));
     connect(m_proxyModel, SIGNAL(modelReset()),
         this, SLOT(updateExportActions()));
     connect(m_proxyModel, SIGNAL(layoutChanged()),
@@ -880,7 +902,6 @@ void MainWindow::copyTableToClipboard()
     const QString text = buildCsvText(QLatin1Char('\t'));
     QGuiApplication::clipboard()->setText(text);
     ui->statusbar->showMessage("Table copied to the clipboard.");
-
 }
 
 void MainWindow::copyPathsToClipboard()
@@ -895,7 +916,6 @@ void MainWindow::copyPathsToClipboard()
     // Plain text only: light even with a very large list
     QGuiApplication::clipboard()->setText(text);
     ui->statusbar->showMessage("List of paths copied to the clipboard.");
-
 }
 
 void MainWindow::copyFilesToClipboard()
@@ -927,8 +947,7 @@ void MainWindow::exportTableToCsv()
     const QString text = buildCsvText(QLatin1Char(';'));
     if (!exporter.saveToFile(text, filePath, &errorMessage))
         QMessageBox::warning(this, tr("Export CSV"), errorMessage);
-    else     ui->statusbar->showMessage("Exported to CSV file.");
-
+    else ui->statusbar->showMessage("Exported to CSV file.");
 }
 
 QList<int> MainWindow::rowsForFileExport() const
@@ -968,9 +987,9 @@ void MainWindow::updateExportActions()
     // ui->actionExportCsv->setEnabled(hasResults);
     ui->actionSelect_all->setEnabled(hasResults);
     ui->actionSelect_none->setEnabled(hasResults);
-
     // Opzionale: abilita "Select none" solo se c'è almeno una riga selezionata
-    if (hasResults) {
+    if (hasResults)
+    {
         const QItemSelectionModel *sel = ui->resultsTableView->selectionModel();
         const bool hasSelection = (sel != nullptr && !sel->selectedRows().isEmpty());
         ui->actionSelect_none->setEnabled(hasSelection);
@@ -989,4 +1008,38 @@ void MainWindow::on_actionSelect_none_triggered()
     if (auto *sel = ui->resultsTableView->selectionModel())
         sel->clearSelection();
     //updateExportActions();
+}
+
+void MainWindow::installHistoryContextMenu(QComboBox *combo, const QString &historyKey)
+{
+    ComboHistoryFilter::Callbacks cb;
+    cb.saveToHistory = [this, combo, historyKey]
+    {
+        saveCurrentSearchToCombo(combo, historyKey);
+    };
+    cb.manageHistory = [this, combo, historyKey]
+    {
+        editHistory(combo, historyKey);
+    };
+    combo->installEventFilter(new ComboHistoryFilter(combo, std::move(cb), this));
+}
+
+void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
+{
+    HistoryEditorDialog dlg(tr("Manage history"),
+        settings->value(historyKey).toStringList(), this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    const QStringList history = normalizedHistory(dlg.items(), MAX_SEARCH_HISTORY_SIZE);
+    settings->setValue(historyKey, history);
+    applyHistoryToCombo(combo, history);
+}
+
+void MainWindow::applyHistoryToCombo(QComboBox *combo, const QStringList &history)
+{
+    const QSignalBlocker blocker(combo);
+    const QString current = combo->currentText();
+    combo->clear();
+    combo->addItems(history);
+    combo->setEditText(current);
 }
