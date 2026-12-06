@@ -130,7 +130,7 @@ void MainWindow::setupConnections()
     connect(m_locateRunner, &LocateRunner::stateChanged, this, &MainWindow::onSearchStateChanged);
     connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
     ui->statusbar->showMessage(tr("Ready"));
-    connect(ui->checkBoxOnlyFile, &QCheckBox::checkStateChanged, this, &MainWindow::checkBoxOnlyFileChanged);
+    connect(ui->checkBoxOnlyBasename, &QCheckBox::checkStateChanged, this, &MainWindow::checkBoxOnlyBasenameChanged);
     connect(ui->comboTableFilter->lineEdit(), &QLineEdit::textChanged,
         m_proxyModel, &SearchResultsProxyModel::setFilterPattern);
     // Usa &QCheckBox::toggled al posto di checkStateChanged
@@ -139,9 +139,9 @@ void MainWindow::setupConnections()
     connect(m_proxyModel, &QAbstractItemModel::modelReset, this, &MainWindow::updateStatusBar);
     connect(m_proxyModel, &QAbstractItemModel::rowsInserted, this, &MainWindow::updateStatusBar);
     connect(m_proxyModel, &QAbstractItemModel::rowsRemoved, this, &MainWindow::updateStatusBar);
-    connect(ui->btnClearSearch, &QPushButton::clicked, this, &MainWindow::clearSearchText);
-    connect(ui->btnClearFilter, &QPushButton::clicked, this, &MainWindow::clearFilterText);
-    connect(ui->btnClearGrep, &QPushButton::clicked, this, &MainWindow::clearGrepText);
+    // connect(ui->btnClearSearch, &QPushButton::clicked, this, &MainWindow::clearSearchText);
+    // connect(ui->btnClearFilter, &QPushButton::clicked, this, &MainWindow::clearFilterText);
+    // connect(ui->btnClearGrep, &QPushButton::clicked, this, &MainWindow::clearGrepText);
     connect(ui->comboSizeCondition, QOverload<int>::of(&QComboBox::currentIndexChanged),
         this, &MainWindow::updateSizeFilter);
     connect(ui->spinSizeValue, QOverload<int>::of(&QSpinBox::valueChanged),
@@ -247,7 +247,7 @@ void MainWindow::onSearchRequested()
     // Avvia la ricerca plocate
     QString sSearchText = ui->comboSearch->currentText().trimmed();
     this->setWindowTitle("QLocate - " + sSearchText);
-    m_locateRunner->startSearch(sSearchText, true, ui->checkBoxOnlyFile->isChecked());
+    m_locateRunner->startSearch(sSearchText, true, ui->checkBoxOnlyBasename->isChecked());
     updateExportActions();
 }
 
@@ -388,8 +388,8 @@ void MainWindow::loadSettings()
     {
         header->restoreState(settings->value("ColumnState").toByteArray());
     }
-    bool bOnlyFiles = settings->value("OnlyFiles", false).toBool();
-    ui->checkBoxOnlyFile->setChecked(bOnlyFiles);
+    bool bOnlyBasename = settings->value("OnlyBasename", false).toBool();
+    ui->checkBoxOnlyBasename->setChecked(bOnlyBasename);
     int conditionIdx = settings->value(QStringLiteral("fileSize_conditionIndex"), 0).toInt();
     int sizeVal = settings->value(QStringLiteral("fileSize_sizeValue"), 0).toInt();
     int unitIdx = settings->value(QStringLiteral("fileSize_unitIndex"), 0).toInt();
@@ -759,10 +759,10 @@ void MainWindow::on_actionUpdate_database_triggered()
     ui->statusbar->showMessage("Database update started...");
 }
 
-void MainWindow::checkBoxOnlyFileChanged()
+void MainWindow::checkBoxOnlyBasenameChanged()
 {
-    bool bOnlyFiles = ui->checkBoxOnlyFile->isChecked();
-    settings->setValue("OnlyFiles", bOnlyFiles);
+    bool bOnlyBasename = ui->checkBoxOnlyBasename->isChecked();
+    settings->setValue("OnlyBasename", bOnlyBasename);
 }
 
 void MainWindow::onFilterColumnsChanged()
@@ -823,6 +823,7 @@ void MainWindow::setupWidgets()
     ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
     ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());
     // ui->chkFilterName->setChecked(true);
+    /*
     QIcon clearIcon = QIcon::fromTheme(QStringLiteral("edit-clear"));
     // 2. Se l'icona è valida, la estraiamo e la specchiamo orizzontalmente
     if (!clearIcon.isNull())
@@ -838,7 +839,16 @@ void MainWindow::setupWidgets()
         ui->btnClearGrep->setIcon(QIcon(flippedPixmap));
         ui->btnClearFilter->setIcon(QIcon(flippedPixmap));
     }
+    */
     ui->comboSearch->setFocus();
+    // ui->btnClearSearch->setVisible(false);
+    // ui->btnClearGrep->setVisible(false);
+    // ui->btnClearFilter->setVisible(false);
+    ui->comboSearch->lineEdit()->setClearButtonEnabled(true);
+    ui->comboGrepFilter->lineEdit()->setClearButtonEnabled(true);
+    ui->comboTableFilter->lineEdit()->setClearButtonEnabled(true);
+    ui->btnSearch->setFocusPolicy(Qt::NoFocus);
+    ui->btnStop->setFocusPolicy(Qt::NoFocus);
 }
 
 void MainWindow::on_actionAbout_QLocate_triggered()

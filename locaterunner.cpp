@@ -38,7 +38,7 @@ bool LocateRunner::passesPathFilter(const QString &path) const
     return containsPattern;
 }
 
-void LocateRunner::startSearch(const QString &pattern, bool ignoreCase, bool onlyFiles)
+void LocateRunner::startSearch(const QString &pattern, bool ignoreCase, bool basenameOnly)
 {
     // Terminate any running search before launching a new one
     cancelSearch();
@@ -57,7 +57,7 @@ void LocateRunner::startSearch(const QString &pattern, bool ignoreCase, bool onl
     }
     QStringList arguments;
     // Add case-insensitive flag if requested
-    if (onlyFiles)
+    if (basenameOnly)
     {
         arguments << QStringLiteral("-b");
     }

@@ -127,7 +127,10 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
     }
 
     if (role == RawSizeRole)
-        return static_cast<qint64>(item.size);    // -------------------------------------------------------------------
+        return static_cast<qint64>(item.size);
+    if (role == IsDirectoryRole)   // <-- nuovo
+        return (item.type == QStringLiteral("Directory"));
+    // -------------------------------------------------------------------
     // 2. TESTO DA MOSTRARE NELLA VISTA (Qt::DisplayRole)
     // -------------------------------------------------------------------
     if (role == Qt::DisplayRole)

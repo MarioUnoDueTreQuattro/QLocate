@@ -15,7 +15,8 @@ public:
     enum CustomRole
     {
         FullPathRole = Qt::UserRole + 1,  // directory + '/' + file name
-        RawSizeRole                       // size in bytes (qint64)
+        RawSizeRole,                       // size in bytes (qint64)
+        IsDirectoryRole                   // bool: true se l'item è una directory
     };
     // enum Column
     // {

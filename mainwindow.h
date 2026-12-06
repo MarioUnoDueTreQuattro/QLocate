@@ -48,7 +48,7 @@ private slots:
     void on_actionExit_triggered();
     void on_actionAbout_Qt_triggered();
     void on_actionUpdate_database_triggered();
-    void checkBoxOnlyFileChanged();
+    void checkBoxOnlyBasenameChanged();
     void on_actionAbout_QLocate_triggered();
 
     void on_actionSettings_triggered();
