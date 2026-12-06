@@ -4,6 +4,8 @@
 #include <QAbstractTableModel>
 #include <QVector>
 #include <QMimeData>
+#include <QHash>
+#include <QIcon>
 #include "columnindex.h"
 #include "fileitem.h"
 
@@ -12,25 +14,32 @@ class SearchResultsModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    enum CustomRole
+    enum class ResultType
+    {
+        All,
+        FilesOnly,
+        DirsOnly
+    };
+        enum CustomRole
     {
         FullPathRole = Qt::UserRole + 1,  // directory + '/' + file name
         RawSizeRole,                       // size in bytes (qint64)
         IsDirectoryRole                   // bool: true se l'item è una directory
     };
+
+    // ...
     // enum Column
     // {
-    //     NameColumn = 0,
-    //     PathColumn,
-    //     TypeColumn,
-    //     ExtensionColumn,
-    //     SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
-    //     ModifiedColumn,
-    //     CreatedColumn,
-    //     ColumnCount        // Totale colonne (7)
+    // NameColumn = 0,
+    // PathColumn,
+    // TypeColumn,
+    // ExtensionColumn,
+    // SizeColumn,        // Index 4: Ora corrisponde perfettamente alla colonna Size!
+    // ModifiedColumn,
+    // CreatedColumn,
+    // ColumnCount        // Totale colonne (7)
     // };
     explicit SearchResultsModel(QObject *parent = nullptr);
-
     // Metodi obbligatori da sovrascrivere per QAbstractTableModel
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;

@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QButtonGroup>
 #include <QSettings>
 #include <QComboBox>
 #include <QTimer>
@@ -13,6 +14,13 @@
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
+
+enum SearchMode
+{
+    ModeAll = 0,
+    ModeFilesOnly = 1,
+    ModeDirsOnly = 2
+};
 
 // Forward declarations per velocizzare la compilazione
 class SearchResultsModel;
@@ -50,9 +58,7 @@ private slots:
     void on_actionUpdate_database_triggered();
     void checkBoxOnlyBasenameChanged();
     void on_actionAbout_QLocate_triggered();
-
     void on_actionSettings_triggered();
-
 private:
     void setupTableView();
     void setupConnections();
@@ -65,19 +71,17 @@ private:
     void onActionDeleteRowTriggered();
     void onActionShowInFileManagerTriggered();
     Ui::MainWindow *ui;
-
+    QButtonGroup *m_modeGroup;
     // Componenti della vista e del modello
     SearchResultsModel *m_resultsModel{nullptr};
     SearchResultsProxyModel *m_proxyModel;
     //SearchProxyModel *m_proxyModel{nullptr};
     FileItemDelegate *m_delegate{nullptr};
-
     // Motore di ricerca asincrono
     LocateRunner *m_locateRunner{nullptr};
     QSettings *settings;
     void onFilterColumnsChanged();
     void updateStatusBar();
-
     qint64 m_lastElapsedTimeMs{0};
     int m_lastTotalResults{0};
     void clearSearchText();
@@ -104,12 +108,11 @@ private slots:
     void copyPathsToClipboard();   // text only
     void copyFilesToClipboard();   // file URLs only
     void exportTableToCsv();
-
-
     void on_actionSelect_all_triggered();
     void on_actionSelect_none_triggered();
     void editHistory(QComboBox *combo, const QString &historyKey);
     void applyHistoryToCombo(QComboBox *combo, const QStringList &history);
+    void onSearchModeChanged(int modeId);
 };
 
 #endif // MAINWINDOW_H

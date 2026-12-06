@@ -104,6 +104,27 @@
                </property>
               </spacer>
              </item>
+             <item>
+              <widget class="QRadioButton" name="radioAll">
+               <property name="text">
+                <string>All</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QRadioButton" name="radioFilesOnly">
+               <property name="text">
+                <string>Files</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QRadioButton" name="radioDirsOnly">
+               <property name="text">
+                <string>Directories</string>
+               </property>
+              </widget>
+             </item>
             </layout>
            </item>
            <item>

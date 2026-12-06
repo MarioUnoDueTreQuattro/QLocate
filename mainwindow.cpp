@@ -118,6 +118,11 @@ void MainWindow::setupTableView()
 
 void MainWindow::setupConnections()
 {
+    connect(m_modeGroup, SIGNAL(idClicked(int)),
+        this, SLOT(onSearchModeChanged(int)));
+    connect(m_modeGroup, &QButtonGroup::idClicked, this, [this](int id) {
+        m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(id));
+    });
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
     connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
     connect(ui->comboSearch->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
@@ -270,7 +275,8 @@ void MainWindow::onResultFound(const QString &filePath)
     item.extension = fileInfo.suffix().toLower();
     if (fileInfo.isDir())
     {
-        item.type = "Folder";
+        item.type = "Directory";
+        item.isDirectory = true;
     }
     else
     {
@@ -446,6 +452,16 @@ void MainWindow::loadSettings()
     ui->comboSearch->lineEdit()->selectAll();
     ui->comboGrepFilter->setCurrentText(settings->value(QStringLiteral("comboGrepFilter"), "").toString());
     ui->comboTableFilter->setCurrentText(settings->value(QStringLiteral("comboTableFilter"), "").toString());
+    int savedId = settings->value("SearchMode", ModeAll).toInt();
+    QAbstractButton *btn = m_modeGroup->button(savedId);
+    if (!btn) {
+        btn = m_modeGroup->button(ModeAll);
+        savedId = ModeAll;   // <-- importante: allinea l'id al fallback
+    }
+    btn->setChecked(true);
+
+    // Applica subito al proxy, senza aspettare un click
+    m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(savedId));
 }
 
 void MainWindow::saveSettings()
@@ -464,6 +480,9 @@ void MainWindow::saveSettings()
     settings->setValue(QStringLiteral("comboSearch"), ui->comboSearch->currentText());
     settings->setValue(QStringLiteral("comboGrepFilter"), ui->comboGrepFilter->currentText());
     settings->setValue(QStringLiteral("comboTableFilter"), ui->comboTableFilter->currentText());
+    int modeId = m_modeGroup->checkedId();
+    if (modeId == -1) modeId = ModeAll;
+    settings->setValue("SearchMode", modeId);
 }
 
 void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
@@ -817,8 +836,18 @@ void MainWindow::updateSizeFilter()
     settings->setValue(QStringLiteral("fileSize_unitIndex"), ui->comboSizeUnit->currentIndex());
 }
 
+void MainWindow::onSearchModeChanged(int modeId)
+{
+    // Handle ModeAll, ModeFilesOnly, ModeDirsOnly
+    Q_UNUSED(modeId);
+}
+
 void MainWindow::setupWidgets()
 {
+    m_modeGroup = new QButtonGroup(this);
+    m_modeGroup->addButton(ui->radioAll, ModeAll);
+    m_modeGroup->addButton(ui->radioFilesOnly, ModeFilesOnly);
+    m_modeGroup->addButton(ui->radioDirsOnly, ModeDirsOnly);
     ui->btnStop->setEnabled(false);
     ui->chkFilterName->setChecked(settings->value("filter_filename", true).toBool());
     ui->chkFilterPath->setChecked(settings->value("filter_path", false).toBool());

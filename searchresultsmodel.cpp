@@ -71,7 +71,8 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
     if (role == Qt::DecorationRole && index.column() == ColumnIndex::Name)
     {
         // Se item contiene già il tipo/flag cartella, usalo per evitare l'I/O di QFileInfo
-        const bool isDirectory = (item.type == QStringLiteral("Directory"));
+        //const bool isDirectory = (item.type == QStringLiteral("Directory"));
+        const bool isDirectory = item.isDirectory;
         // Estraiamo l'estensione o usiamo il tag cartella per la chiave di cache
         QString cacheKey;
         if (isDirectory)
@@ -125,11 +126,10 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
             return item.path + item.name;
         return item.path + QLatin1Char('/') + item.name;
     }
-
     if (role == RawSizeRole)
         return static_cast<qint64>(item.size);
-    if (role == IsDirectoryRole)   // <-- nuovo
-        return (item.type == QStringLiteral("Directory"));
+    if (role == IsDirectoryRole) return item.isDirectory;
+    //return (item.type == QStringLiteral("Directory"));
     // -------------------------------------------------------------------
     // 2. TESTO DA MOSTRARE NELLA VISTA (Qt::DisplayRole)
     // -------------------------------------------------------------------
@@ -191,6 +191,7 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
     }
     return QVariant();
 }
+
 void SearchResultsModel::clearCache()
 {
     m_iconCache.clear();
