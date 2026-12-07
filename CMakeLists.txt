@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(QLocate LANGUAGES CXX)
-set(APP_VERSION "1.0.2")
+set(APP_VERSION "1.0.3")
 configure_file(version.h.in version.h @ONLY)
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
 

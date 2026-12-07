@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1062</width>
+    <width>1287</width>
     <height>303</height>
    </rect>
   </property>
@@ -37,13 +37,13 @@
                </property>
                <property name="minimumSize">
                 <size>
-                 <width>150</width>
+                 <width>160</width>
                  <height>0</height>
                 </size>
                </property>
                <property name="maximumSize">
                 <size>
-                 <width>150</width>
+                 <width>160</width>
                  <height>16777215</height>
                 </size>
                </property>
@@ -78,8 +78,8 @@
                </property>
                <property name="sizeHint" stdset="0">
                 <size>
-                 <width>13</width>
-                 <height>13</height>
+                 <width>10</width>
+                 <height>10</height>
                 </size>
                </property>
               </spacer>
@@ -103,27 +103,6 @@
                 </size>
                </property>
               </spacer>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="radioAll">
-               <property name="text">
-                <string>All</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="radioFilesOnly">
-               <property name="text">
-                <string>Files</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QRadioButton" name="radioDirsOnly">
-               <property name="text">
-                <string>Directories</string>
-               </property>
-              </widget>
              </item>
             </layout>
            </item>
@@ -156,16 +135,6 @@
              </property>
             </widget>
            </item>
-           <item>
-            <widget class="QPushButton" name="btnStop">
-             <property name="text">
-              <string>Stop</string>
-             </property>
-             <property name="icon">
-              <iconset theme="QIcon::ThemeIcon::ProcessStop"/>
-             </property>
-            </widget>
-           </item>
           </layout>
          </item>
          <item>
@@ -180,13 +149,13 @@
              </property>
              <property name="minimumSize">
               <size>
-               <width>150</width>
+               <width>160</width>
                <height>0</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>150</width>
+               <width>160</width>
                <height>16777215</height>
               </size>
              </property>
@@ -221,8 +190,8 @@
              </property>
              <property name="sizeHint" stdset="0">
               <size>
-               <width>13</width>
-               <height>13</height>
+               <width>10</width>
+               <height>10</height>
               </size>
              </property>
             </spacer>
@@ -247,19 +216,59 @@
              </property>
             </spacer>
            </item>
+           <item>
+            <widget class="QPushButton" name="btnStop">
+             <property name="text">
+              <string>Stop</string>
+             </property>
+             <property name="icon">
+              <iconset theme="QIcon::ThemeIcon::ProcessStop"/>
+             </property>
+            </widget>
+           </item>
           </layout>
          </item>
         </layout>
        </widget>
       </item>
       <item>
-       <widget class="QGroupBox" name="groupBox_2">
+       <widget class="QGroupBox" name="groupBox_3">
         <property name="title">
-         <string>Filter</string>
+         <string>Filter by type</string>
         </property>
-        <layout class="QVBoxLayout" name="verticalLayout_2">
+        <layout class="QVBoxLayout" name="verticalLayout_4">
          <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_7">
+          <widget class="QRadioButton" name="radioAll">
+           <property name="text">
+            <string>All</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QRadioButton" name="radioFilesOnly">
+           <property name="text">
+            <string>Files</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QRadioButton" name="radioDirsOnly">
+           <property name="text">
+            <string>Directories</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="groupBox_4">
+        <property name="title">
+         <string>Filter by name</string>
+        </property>
+        <layout class="QVBoxLayout" name="verticalLayout_5">
+         <item>
+          <layout class="QHBoxLayout" name="horizontalLayout_5">
            <item>
             <widget class="QComboBox" name="comboTableFilter">
              <property name="sizePolicy">
@@ -270,13 +279,13 @@
              </property>
              <property name="minimumSize">
               <size>
-               <width>150</width>
+               <width>160</width>
                <height>0</height>
               </size>
              </property>
              <property name="maximumSize">
               <size>
-               <width>150</width>
+               <width>160</width>
                <height>16777215</height>
               </size>
              </property>
@@ -301,22 +310,10 @@
              </property>
             </widget>
            </item>
-           <item>
-            <spacer name="horizontalSpacer_6">
-             <property name="orientation">
-              <enum>Qt::Orientation::Horizontal</enum>
-             </property>
-             <property name="sizeType">
-              <enum>QSizePolicy::Policy::Fixed</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>10</width>
-               <height>10</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
+          </layout>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="horizontalLayout_6">
            <item>
             <widget class="QCheckBox" name="chkFilterName">
              <property name="text">
@@ -331,45 +328,38 @@
              </property>
             </widget>
            </item>
-           <item>
-            <spacer name="horizontalSpacer_8">
-             <property name="orientation">
-              <enum>Qt::Orientation::Horizontal</enum>
-             </property>
-             <property name="sizeType">
-              <enum>QSizePolicy::Policy::Expanding</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>10</width>
-               <height>10</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
           </layout>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QGroupBox" name="groupBox_2">
+        <property name="title">
+         <string>Filter by size</string>
+        </property>
+        <layout class="QVBoxLayout" name="verticalLayout_2">
+         <item>
+          <widget class="QComboBox" name="comboSizeCondition">
+           <item>
+            <property name="text">
+             <string>Any size</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>More than</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Less than</string>
+            </property>
+           </item>
+          </widget>
          </item>
          <item>
           <layout class="QHBoxLayout" name="horizontalLayout_8">
-           <item>
-            <widget class="QComboBox" name="comboSizeCondition">
-             <item>
-              <property name="text">
-               <string>Any size</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>More than</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Less than</string>
-              </property>
-             </item>
-            </widget>
-           </item>
            <item>
             <widget class="QSpinBox" name="spinSizeValue">
              <property name="maximum">
@@ -402,12 +392,12 @@
               <enum>Qt::Orientation::Horizontal</enum>
              </property>
              <property name="sizeType">
-              <enum>QSizePolicy::Policy::Expanding</enum>
+              <enum>QSizePolicy::Policy::Minimum</enum>
              </property>
              <property name="sizeHint" stdset="0">
               <size>
-               <width>13</width>
-               <height>13</height>
+               <width>10</width>
+               <height>10</height>
               </size>
              </property>
             </spacer>

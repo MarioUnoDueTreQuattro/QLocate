@@ -12,7 +12,6 @@
 #include "searchresultsmodel.h"
 #include "csvexporter.h"
 #include <KFileItem>
-#include <KFileItemActions>
 #include <KFileItemListProperties>
 #include <KPropertiesDialog>
 #include <QClipboard>
@@ -59,6 +58,8 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
+    m_kioActions = new KFileItemActions(this);
+    m_kioActions->setParentWidget(this);
     setupWidgets();
     onFilterColumnsChanged();
     setupTableView();
@@ -120,7 +121,8 @@ void MainWindow::setupConnections()
 {
     connect(m_modeGroup, SIGNAL(idClicked(int)),
         this, SLOT(onSearchModeChanged(int)));
-    connect(m_modeGroup, &QButtonGroup::idClicked, this, [this](int id) {
+    connect(m_modeGroup, &QButtonGroup::idClicked, this, [this](int id)
+    {
         m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(id));
     });
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
@@ -175,6 +177,11 @@ void MainWindow::setupConnections()
         this, SLOT(updateExportActions()));
     connect(m_proxyModel, SIGNAL(layoutChanged()),
         this, SLOT(updateExportActions()));
+    connect(m_kioActions, &KFileItemActions::error, this, [this](const QString & msg)
+    {
+        qWarning() << "Errore KFileItemActions:" << msg;
+        QMessageBox::warning(this, tr("Errore apertura file"), msg);
+    });
 }
 
 void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey)
@@ -454,12 +461,12 @@ void MainWindow::loadSettings()
     ui->comboTableFilter->setCurrentText(settings->value(QStringLiteral("comboTableFilter"), "").toString());
     int savedId = settings->value("SearchMode", ModeAll).toInt();
     QAbstractButton *btn = m_modeGroup->button(savedId);
-    if (!btn) {
+    if (!btn)
+    {
         btn = m_modeGroup->button(ModeAll);
         savedId = ModeAll;   // <-- importante: allinea l'id al fallback
     }
     btn->setChecked(true);
-
     // Applica subito al proxy, senza aspettare un click
     m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(savedId));
 }
@@ -540,17 +547,10 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
             KFileItem item(fileUrl, mime.name());
             KFileItemList itemList;
             itemList << item;
-            // 1. Alloca kioActions con new impostando contextMenu come parent per garantirne la durata
-            KFileItemActions *kioActions = new KFileItemActions(&contextMenu);
-            kioActions->setParentWidget(this);
-            kioActions->setItemListProperties(KFileItemListProperties(itemList));
-            // 2. Inserisci le azioni direttamente in 'contextMenu'
-            // KIO creerà e gestirà autonomamente il sottomenu nativo "Apri con..."
-            kioActions->insertOpenWithActionsTo(nullptr, &contextMenu, QStringList());
+            m_kioActions->setItemListProperties(KFileItemListProperties(itemList));
+            m_kioActions->insertOpenWithActionsTo(nullptr, &contextMenu, QStringList());
             connect(propertiesAction, &QAction::triggered, this, [this, item]()
             {
-                // Utilizza il metodo statico showDialog per visualizzare la finestra delle proprietà
-                // Il secondo parametro è il widget genitore, che qui è this (MainWindow)
                 KPropertiesDialog::showDialog(item, this);
             });
         }

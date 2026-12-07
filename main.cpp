@@ -6,9 +6,10 @@
 
 int main(int argc, char *argv[])
 {
+    qunsetenv("LD_LIBRARY_PATH");
+    qunsetenv("QT_PLUGIN_PATH");
+    qunsetenv("QT_QPA_PLATFORM_PLUGIN_PATH");
     QApplication a(argc, argv);
-    // Impostiamo le metainformazioni per l'applicazione
-    // Verranno usate automaticamente da QSettings per salvare le preferenze in ~/.config/andreag/QLocate.conf
     QCoreApplication::setOrganizationName("andreag");
     QCoreApplication::setApplicationName("QLocate");
     QGuiApplication::setDesktopFileName("QLocate");

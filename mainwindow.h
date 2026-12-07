@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QVector>
+#include <KFileItemActions>
 #include "searchresultsproxymodel.h"
 #include "searchresultsmodel.h"
 
@@ -71,6 +72,7 @@ private:
     void onActionDeleteRowTriggered();
     void onActionShowInFileManagerTriggered();
     Ui::MainWindow *ui;
+    KFileItemActions *m_kioActions = nullptr;
     QButtonGroup *m_modeGroup;
     // Componenti della vista e del modello
     SearchResultsModel *m_resultsModel{nullptr};
