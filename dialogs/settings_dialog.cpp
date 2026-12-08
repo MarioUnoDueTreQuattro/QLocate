@@ -41,6 +41,8 @@ void SettingsDialog::setupDialog()
     const bool bForceDolphin = settingsMgr->value("ForceDolphin", !isKde).toBool();
     ui->checkForceDolphin->setChecked(bForceDolphin);
     ui->checkBoxRawSize->setChecked(settingsMgr->value(QStringLiteral("Export/UseFormattedSize"), true).toBool());
+    ui->checkConfirmDelete->setChecked(settingsMgr->value(QStringLiteral("ConfirmDelete"), true).toBool());
+    ui->checkConfirmTrash->setChecked(settingsMgr->value(QStringLiteral("ConfirmTrash"), true).toBool());
 }
 
 void SettingsDialog::saveSettings()
@@ -49,6 +51,8 @@ void SettingsDialog::saveSettings()
     settingsMgr->setValue("SettingsTab", ui->tabWidget->currentIndex());
     settingsMgr->setValue("ForceDolphin", ui->checkForceDolphin->isChecked());
     settingsMgr->setValue(QStringLiteral("Export/UseFormattedSize"), ui->checkBoxRawSize->isChecked());
+    settingsMgr->setValue(QStringLiteral("ConfirmDelete"), ui->checkConfirmDelete->isChecked());
+    settingsMgr->setValue(QStringLiteral("ConfirmTrash"), ui->checkConfirmTrash->isChecked());
     settingsMgr->sync();
 }
 

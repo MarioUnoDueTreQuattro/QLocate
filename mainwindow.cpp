@@ -681,6 +681,9 @@ void MainWindow::onActionCopyFullPathTriggered()
 
 void MainWindow::deleteSelectedRows(bool moveToTrash)
 {
+    const bool confirmDelete = settings->value(QStringLiteral("ConfirmDelete"), true).toBool();
+    const bool confirmTrash = settings->value(QStringLiteral("ConfirmTrash"), true).toBool();
+    const bool needsConfirm = moveToTrash ? confirmTrash : confirmDelete;
     auto *selModel = ui->resultsTableView->selectionModel();
     if (!selModel)
     {
@@ -727,15 +730,18 @@ void MainWindow::deleteSelectedRows(bool moveToTrash)
             ? tr("Are you sure you want to move %1 selected items to the Trash?").arg(rows.size())
             : tr("Are you sure you want to permanently delete %1 selected items?").arg(rows.size());
     }
-    const auto reply = QMessageBox::warning(
-            this,
-            moveToTrash ? tr("Confirm Move to Trash") : tr("Confirm Permanent Deletion"),
-            confirmMsg,
-            QMessageBox::Yes | QMessageBox::No,
-            QMessageBox::No);
-    if (reply != QMessageBox::Yes)
+    if (needsConfirm)
     {
-        return;
+        const auto reply = QMessageBox::warning(
+                this,
+                moveToTrash ? tr("Confirm Move to Trash") : tr("Confirm Permanent Deletion"),
+                confirmMsg,
+                QMessageBox::Yes | QMessageBox::No,
+                QMessageBox::No);
+        if (reply != QMessageBox::Yes)
+        {
+            return;
+        }
     }
     // 4. Esegue l'operazione su ogni riga selezionata
     QStringList failedItems;
@@ -1107,8 +1113,8 @@ QString MainWindow::buildCsvText(QChar separator) const
     exporter.setSeparator(separator);
     // Export the selection if there is one, otherwise the whole table
     if (selection != nullptr && selection->hasSelection())
-        return exporter.toCsv(model, selection->selectedIndexes(),!useFormattedSize);
-    return exporter.toCsv(model,!useFormattedSize);
+        return exporter.toCsv(model, selection->selectedIndexes(), !useFormattedSize);
+    return exporter.toCsv(model, !useFormattedSize);
 }
 
 void MainWindow::copyTableToClipboard()
@@ -1272,6 +1278,7 @@ void MainWindow::onActionInitializeTriggered()
     ui->comboTableFilter->setEditText("");
     ui->comboSizeCondition->setCurrentIndex(0);
     ui->radioAll->setChecked(true);
+    m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(0));
     //ui->comboSizeUnit->setCurrentIndex(0);
     ui->comboSearch->setFocus();
     //ui->statusbar->showMessage(tr("Initialized, ready"));

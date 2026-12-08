@@ -25,6 +25,23 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout">
        <item>
+        <widget class="QCheckBox" name="checkSingleInstance">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
+         <property name="text">
+          <string>Single instance</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="checkBoxRawSize">
+         <property name="text">
+          <string>Export filesize as formatted text (B, KB, MB, GB, TB)</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <spacer name="verticalSpacer">
          <property name="orientation">
           <enum>Qt::Orientation::Vertical</enum>
@@ -45,23 +62,6 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>
-        <widget class="QCheckBox" name="checkBoxRawSize">
-         <property name="text">
-          <string>Export filesize as formatted text (B, KB, MB, GB, TB)</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QCheckBox" name="checkSingleInstance">
-         <property name="enabled">
-          <bool>false</bool>
-         </property>
-         <property name="text">
-          <string>Single instance</string>
-         </property>
-        </widget>
-       </item>
-       <item>
         <widget class="QCheckBox" name="checkForceDolphin">
          <property name="enabled">
           <bool>true</bool>
@@ -72,12 +72,25 @@
         </widget>
        </item>
        <item>
-        <widget class="QCheckBox" name="checkConfirmDelete">
+        <widget class="QCheckBox" name="checkConfirmTrash">
          <property name="enabled">
-          <bool>false</bool>
+          <bool>true</bool>
          </property>
          <property name="text">
-          <string>Confirm File Deletion</string>
+          <string>Confirm move to trash</string>
+         </property>
+         <property name="checked">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="checkConfirmDelete">
+         <property name="enabled">
+          <bool>true</bool>
+         </property>
+         <property name="text">
+          <string>Confirm deletion</string>
          </property>
          <property name="checked">
           <bool>true</bool>
