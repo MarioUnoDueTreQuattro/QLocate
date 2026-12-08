@@ -642,6 +642,9 @@
    <property name="text">
     <string>Initialize</string>
    </property>
+   <property name="statusTip">
+    <string>Initialize to default</string>
+   </property>
   </action>
  </widget>
  <customwidgets>

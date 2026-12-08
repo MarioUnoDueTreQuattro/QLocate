@@ -40,6 +40,7 @@ void SettingsDialog::setupDialog()
     const bool isKde = desktop.contains("kde") || desktop.contains("plasma");
     const bool bForceDolphin = settingsMgr->value("ForceDolphin", !isKde).toBool();
     ui->checkForceDolphin->setChecked(bForceDolphin);
+    ui->checkBoxRawSize->setChecked(settingsMgr->value(QStringLiteral("Export/UseFormattedSize"), true).toBool());
 }
 
 void SettingsDialog::saveSettings()
@@ -47,6 +48,7 @@ void SettingsDialog::saveSettings()
     settingsMgr->setValue("SingleInstance", ui->checkSingleInstance->isChecked());
     settingsMgr->setValue("SettingsTab", ui->tabWidget->currentIndex());
     settingsMgr->setValue("ForceDolphin", ui->checkForceDolphin->isChecked());
+    settingsMgr->setValue(QStringLiteral("Export/UseFormattedSize"), ui->checkBoxRawSize->isChecked());
     settingsMgr->sync();
 }
 

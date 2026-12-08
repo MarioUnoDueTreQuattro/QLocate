@@ -126,8 +126,11 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
             return item.path + item.name;
         return item.path + QLatin1Char('/') + item.name;
     }
-    if (role == RawSizeRole)
-        return static_cast<qint64>(item.size);
+    if (role == RawSizeRole) {
+        if (index.column() == ColumnIndex::Size)
+            return static_cast<qint64>(item.size);
+        return QVariant();
+    }
     if (role == IsDirectoryRole) return item.isDirectory;
     //return (item.type == QStringLiteral("Directory"));
     // -------------------------------------------------------------------

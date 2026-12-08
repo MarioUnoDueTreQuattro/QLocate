@@ -20,17 +20,13 @@ public:
     static QList<int> allRows(const QAbstractItemModel *model);
     void setSeparator(QChar separator);
     void setIncludeHeader(bool includeHeader);
-
-    // Whole model
-    QString toCsv(const QAbstractItemModel *model) const;
-
-    // Only the given cells (e.g. the selection of a view)
+    QString toCsv(const QAbstractItemModel *model, bool useRawSize = true) const;
     QString toCsv(const QAbstractItemModel *model,
-        const QModelIndexList &indexes) const;
+        const QModelIndexList &indexes,
+        bool useRawSize = true) const;
 
     bool saveToFile(const QString &text, const QString &filePath,
         QString *errorMessage) const;
-
     // Builds a plain list of full paths, one per row.
     // The model must answer to SearchResultsModel::FullPathRole.
     //QString toPathList(const QAbstractItemModel *model, const QModelIndexList &indexes, QChar separator) const;

@@ -1100,14 +1100,15 @@ void MainWindow::settingsDialogAccepted()
 
 QString MainWindow::buildCsvText(QChar separator) const
 {
+    const bool useFormattedSize = settings->value(QStringLiteral("Export/UseFormattedSize"), true).toBool();
     QAbstractItemModel *model = ui->resultsTableView->model();
     QItemSelectionModel *selection = ui->resultsTableView->selectionModel();
     CsvExporter exporter;
     exporter.setSeparator(separator);
     // Export the selection if there is one, otherwise the whole table
     if (selection != nullptr && selection->hasSelection())
-        return exporter.toCsv(model, selection->selectedIndexes());
-    return exporter.toCsv(model);
+        return exporter.toCsv(model, selection->selectedIndexes(),!useFormattedSize);
+    return exporter.toCsv(model,!useFormattedSize);
 }
 
 void MainWindow::copyTableToClipboard()
@@ -1273,6 +1274,6 @@ void MainWindow::onActionInitializeTriggered()
     ui->radioAll->setChecked(true);
     //ui->comboSizeUnit->setCurrentIndex(0);
     ui->comboSearch->setFocus();
-    ui->statusbar->showMessage(tr("Initialized, ready"));
+    //ui->statusbar->showMessage(tr("Initialized, ready"));
 }
 
