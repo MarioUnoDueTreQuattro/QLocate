@@ -67,7 +67,6 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
-    connect(ui->actionInitialize, &QAction::triggered, this, &MainWindow::onActionInitializeTriggered);
     m_kioActions = new KFileItemActions(this);
     m_kioActions->setParentWidget(this);
     setupWidgets();
@@ -190,6 +189,7 @@ void MainWindow::setupConnections()
         qWarning() << "Errore KFileItemActions:" << msg;
         QMessageBox::warning(this, tr("Errore apertura file"), msg);
     });
+    connect(ui->actionInitialize, &QAction::triggered, this, &MainWindow::onActionInitializeTriggered);
 }
 
 void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey)
@@ -1216,6 +1216,8 @@ void MainWindow::updateExportActions()
         const bool hasSelection = (sel != nullptr && !sel->selectedRows().isEmpty());
         ui->actionSelect_none->setEnabled(hasSelection);
     }
+    // const bool bTimerIsEnabled = m_flushTimer->isActive();
+    // ui->actionInitialize->setEnabled(!bTimerIsEnabled);
 }
 
 void MainWindow::on_actionSelect_all_triggered()
@@ -1268,6 +1270,13 @@ void MainWindow::applyHistoryToCombo(QComboBox *combo, const QStringList &histor
 
 void MainWindow::onActionInitializeTriggered()
 {
+    qDebug() << __PRETTY_FUNCTION__;
+    ui->btnStop->click();
+    m_flushTimer->stop();
+    m_pendingResults.clear();
+    m_resultsModel->clear();
+    m_lastTotalResults = 0;
+    m_lastElapsedTimeMs = 0;
     ui->checkBoxCase->setChecked(false);
     ui->checkBoxOnlyBasename->setChecked(false);
     ui->checkInvertPathFilter->setChecked(false);
@@ -1281,6 +1290,6 @@ void MainWindow::onActionInitializeTriggered()
     m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(0));
     //ui->comboSizeUnit->setCurrentIndex(0);
     ui->comboSearch->setFocus();
-    //ui->statusbar->showMessage(tr("Initialized, ready"));
+    ui->statusbar->showMessage(tr("Initialized, ready"));
 }
 
