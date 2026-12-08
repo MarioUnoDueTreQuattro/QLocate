@@ -847,6 +847,9 @@ void MainWindow::onSearchModeChanged(int modeId)
 
 void MainWindow::setupWidgets()
 {
+    // ui->comboSearch->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    // ui->comboGrepFilter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    // ui->comboTableFilter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_modeGroup = new QButtonGroup(this);
     m_modeGroup->addButton(ui->radioAll, ModeAll);
     m_modeGroup->addButton(ui->radioFilesOnly, ModeFilesOnly);

@@ -23,17 +23,16 @@ LocateRunner::~LocateRunner()
 
 bool LocateRunner::passesPathFilter(const QString &path) const
 {
-    if (m_filterPattern.isEmpty()) {
+    if (m_filterPattern.isEmpty())
+    {
         return true; // Nessun filtro attivo, passa sempre
     }
-
     bool containsPattern = path.contains(m_filterPattern, Qt::CaseInsensitive);
-
     // Se m_invertMatch è true (grep -v), teniamo solo ciò che NON contiene il pattern
-    if (m_invertMatch) {
+    if (m_invertMatch)
+    {
         return !containsPattern;
     }
-
     // Altrimenti teniamo solo ciò che CONTIENE il pattern
     return containsPattern;
 }
@@ -98,7 +97,6 @@ void LocateRunner::onReadyReadStandardOutput()
         const QByteArray lineData = m_buffer.left(lineEndIndex);
         m_buffer.remove(0, lineEndIndex + 1);
         const QString path = QString::fromUtf8(lineData).trimmed();
-
         // Applicazione del filtro prima di emettere il risultato
         if (!path.isEmpty() && passesPathFilter(path))
         {
@@ -116,7 +114,6 @@ void LocateRunner::onProcessFinished(int exitCode, QProcess::ExitStatus exitStat
     if (!m_buffer.isEmpty())
     {
         const QString path = QString::fromUtf8(m_buffer).trimmed();
-
         // Applicazione del filtro sull'eventuale ultimo segmento rimasto
         if (!path.isEmpty() && passesPathFilter(path))
         {

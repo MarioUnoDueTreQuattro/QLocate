@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.19)
 project(QLocate LANGUAGES CXX)
-set(APP_VERSION "1.0.3")
+set(APP_VERSION "1.0.4")
 configure_file(version.h.in version.h @ONLY)
-include_directories(${CMAKE_CURRENT_BINARY_DIR})
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
+# include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
 
@@ -17,24 +18,27 @@ qt_add_executable(QLocate
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
-    columnindex.h
-    searchresultsmodel.h searchresultsmodel.cpp
-    fileitemdelegate.h fileitemdelegate.cpp
-    locaterunner.h locaterunner.cpp
-    fileitem.h
-    searchresultsproxymodel.h searchresultsproxymodel.cpp
-    about.ui
-    about.h
-    about.cpp
+    models/fileitem.h
+    models/columnindex.h
+    models/searchresultsmodel.h models/searchresultsmodel.cpp
+    models/fileitemdelegate.h models/fileitemdelegate.cpp
+    models/searchresultsproxymodel.h models/searchresultsproxymodel.cpp
+    dialogs/about.ui dialogs/about.h dialogs/about.cpp
     version.h.in
-    settings_dialog.ui
-    settings_dialog.h
-    settings_dialog.cpp
-    csvexporter.h csvexporter.cpp
-    historyeditordialog.h historyeditordialog.cpp historyeditordialog.ui
-    combohistoryfilter.h
+    dialogs/settings_dialog.ui dialogs/settings_dialog.h dialogs/settings_dialog.cpp
+    core/locaterunner.h core/locaterunner.cpp
+    core/csvexporter.h core/csvexporter.cpp
+    dialogs/historyeditordialog.h dialogs/historyeditordialog.cpp dialogs/historyeditordialog.ui
+    widgets/combohistoryfilter.h
+    widgets/autowidthcombobox.h widgets/autowidthcombobox.cpp
 )
-
+target_include_directories(QLocate PRIVATE
+    # ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/widgets
+    ${CMAKE_CURRENT_SOURCE_DIR}/models
+    ${CMAKE_CURRENT_SOURCE_DIR}/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/dialogs
+)
 target_link_libraries(QLocate PRIVATE
     Qt6::Core
     Qt6::Gui
