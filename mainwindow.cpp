@@ -67,6 +67,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
+    connect(ui->actionInitialize, &QAction::triggered, this, &MainWindow::onActionInitializeTriggered);
     m_kioActions = new KFileItemActions(this);
     m_kioActions->setParentWidget(this);
     setupWidgets();
@@ -536,10 +537,12 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     connect(copyPathAction, &QAction::triggered, this, &MainWindow::onActionCopyPathTriggered);
     connect(copyFullPathAction, &QAction::triggered, this, &MainWindow::onActionCopyFullPathTriggered);
     connect(showInFileManagerAction, &QAction::triggered, this, &MainWindow::onActionShowInFileManagerTriggered);
-    connect(deleteAction, &QAction::triggered, this, [this]() {
+    connect(deleteAction, &QAction::triggered, this, [this]()
+    {
         deleteSelectedRows(false);
     });
-    connect(moveToTrashAction, &QAction::triggered, this, [this]() {
+    connect(moveToTrashAction, &QAction::triggered, this, [this]()
+    {
         deleteSelectedRows(true);
     });
     // Populate menu layout
@@ -1255,3 +1258,21 @@ void MainWindow::applyHistoryToCombo(QComboBox *combo, const QStringList &histor
     combo->addItems(history);
     combo->setEditText(current);
 }
+
+void MainWindow::onActionInitializeTriggered()
+{
+    ui->checkBoxCase->setChecked(false);
+    ui->checkBoxOnlyBasename->setChecked(false);
+    ui->checkInvertPathFilter->setChecked(false);
+    ui->chkFilterName->setChecked(true);
+    ui->chkFilterPath->setChecked(true);
+    ui->comboSearch->setEditText("");
+    ui->comboGrepFilter->setEditText("");
+    ui->comboTableFilter->setEditText("");
+    ui->comboSizeCondition->setCurrentIndex(0);
+    ui->radioAll->setChecked(true);
+    //ui->comboSizeUnit->setCurrentIndex(0);
+    ui->comboSearch->setFocus();
+    ui->statusbar->showMessage(tr("Initialized, ready"));
+}
+

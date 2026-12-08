@@ -116,6 +116,7 @@ private slots:
     void editHistory(QComboBox *combo, const QString &historyKey);
     void applyHistoryToCombo(QComboBox *combo, const QStringList &history);
     void onSearchModeChanged(int modeId);
+    void onActionInitializeTriggered();
 };
 
 #endif // MAINWINDOW_H

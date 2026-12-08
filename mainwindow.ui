@@ -495,6 +495,8 @@
     <addaction name="separator"/>
     <addaction name="actionSelect_all"/>
     <addaction name="actionSelect_none"/>
+    <addaction name="separator"/>
+    <addaction name="actionInitialize"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuEdit"/>
@@ -631,6 +633,14 @@
    </property>
    <property name="statusTip">
     <string>Select none (Deselect all)</string>
+   </property>
+  </action>
+  <action name="actionInitialize">
+   <property name="icon">
+    <iconset theme="edit-reset"/>
+   </property>
+   <property name="text">
+    <string>Initialize</string>
    </property>
   </action>
  </widget>
