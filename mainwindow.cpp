@@ -259,7 +259,7 @@ void MainWindow::onSearchRequested()
     // Avvia la ricerca plocate
     QString sSearchText = ui->comboSearch->currentText().trimmed();
     this->setWindowTitle("QLocate - " + sSearchText);
-    m_locateRunner->startSearch(sSearchText, true, ui->checkBoxOnlyBasename->isChecked());
+    m_locateRunner->startSearch(sSearchText, !ui->checkBoxCase->isChecked(), ui->checkBoxOnlyBasename->isChecked());
     updateExportActions();
 }
 
@@ -403,6 +403,8 @@ void MainWindow::loadSettings()
     }
     bool bOnlyBasename = settings->value("OnlyBasename", false).toBool();
     ui->checkBoxOnlyBasename->setChecked(bOnlyBasename);
+    bool bCaseSensitive = settings->value("caseSensitive", false).toBool();
+    ui->checkBoxCase->setChecked(bCaseSensitive);
     int conditionIdx = settings->value(QStringLiteral("fileSize_conditionIndex"), 0).toInt();
     int sizeVal = settings->value(QStringLiteral("fileSize_sizeValue"), 0).toInt();
     int unitIdx = settings->value(QStringLiteral("fileSize_unitIndex"), 0).toInt();
@@ -487,6 +489,7 @@ void MainWindow::saveSettings()
     settings->setValue(QStringLiteral("comboSearch"), ui->comboSearch->currentText());
     settings->setValue(QStringLiteral("comboGrepFilter"), ui->comboGrepFilter->currentText());
     settings->setValue(QStringLiteral("comboTableFilter"), ui->comboTableFilter->currentText());
+    settings->setValue(QStringLiteral("caseSensitive"), ui->checkBoxCase->isChecked());
     int modeId = m_modeGroup->checkedId();
     if (modeId == -1) modeId = ModeAll;
     settings->setValue("SearchMode", modeId);
