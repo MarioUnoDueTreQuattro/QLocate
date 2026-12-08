@@ -69,7 +69,8 @@ private:
     void onActionCopyFilenameTriggered();
     void onActionCopyPathTriggered();
     void onActionCopyFullPathTriggered();
-    void onActionDeleteRowTriggered();
+    // void onActionDeleteRowTriggered();
+    void deleteSelectedRows(bool moveToTrash);
     void onActionShowInFileManagerTriggered();
     Ui::MainWindow *ui;
     KFileItemActions *m_kioActions = nullptr;

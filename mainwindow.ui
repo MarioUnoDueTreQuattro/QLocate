@@ -257,7 +257,7 @@
       <item>
        <widget class="QGroupBox" name="groupBox_3">
         <property name="title">
-         <string>Filter by type</string>
+         <string>Filter type</string>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
          <item>
@@ -287,7 +287,7 @@
       <item>
        <widget class="QGroupBox" name="groupBox_4">
         <property name="title">
-         <string>Filter by name</string>
+         <string>Filter results</string>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_5">
          <item>
@@ -340,7 +340,7 @@
            <item>
             <widget class="QCheckBox" name="chkFilterName">
              <property name="text">
-              <string>Filter Filename</string>
+              <string>Filename</string>
              </property>
             </widget>
            </item>
@@ -363,7 +363,7 @@
            <item>
             <widget class="QCheckBox" name="chkFilterPath">
              <property name="text">
-              <string>Filter Path</string>
+              <string>Path</string>
              </property>
             </widget>
            </item>
@@ -375,7 +375,7 @@
       <item>
        <widget class="QGroupBox" name="groupBox_2">
         <property name="title">
-         <string>Filter by size</string>
+         <string>Filter size</string>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_2">
          <item>

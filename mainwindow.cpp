@@ -1,21 +1,22 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
-#include "combohistoryfilter.h"
-#include "historyeditordialog.h"
-#include "settings_dialog.h"
 #include "about.h"
 #include "columnindex.h"
+#include "combohistoryfilter.h"
+#include "csvexporter.h"
 #include "fileitemdelegate.h"
+#include "historyeditordialog.h"
 #include "locaterunner.h"
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
-#include "csvexporter.h"
+#include "settings_dialog.h"
 #include <KFileItem>
 #include <KFileItemListProperties>
+#include <KJob>
 #include <KPropertiesDialog>
+#include <KTerminalLauncherJob>
 #include <QClipboard>
-#include <QFileDialog>
 #include <QCloseEvent>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -23,6 +24,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QIcon>
@@ -32,9 +34,12 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QProcess>
+#include <QSet>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QTransform>
 #include <QUrl>
+#include <algorithm>
 
 static QStringList normalizedHistory(const QStringList &in, int maxItems)
 {
@@ -46,7 +51,11 @@ static QStringList normalizedHistory(const QStringList &in, int maxItems)
         if (t.isEmpty()) continue;
         bool dup = false;
         for (const QString &c : out)
-            if (c.compare(t, Qt::CaseInsensitive) == 0) { dup = true; break; }
+            if (c.compare(t, Qt::CaseInsensitive) == 0)
+            {
+                dup = true;
+                break;
+            }
         if (!dup) out.append(t);
     }
     while (out.size() > maxItems) out.removeLast();
@@ -105,8 +114,8 @@ void MainWindow::setupTableView()
     ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
     // ui->resultsTableView->verticalHeader()->setDefaultSectionSize(16);
     // ui->resultsTableView->verticalHeader()->setMaximumSectionSize(32);
-    ui->resultsTableView->setDragEnabled(true);                          // Abilita il trascinamento
-    ui->resultsTableView->setDragDropMode(QAbstractItemView::DragOnly);  // Permette solo di trascinare verso l'esterno
+    ui->resultsTableView->setDragEnabled(true); // Abilita il trascinamento
+    ui->resultsTableView->setDragDropMode(QAbstractItemView::DragOnly); // Permette solo di trascinare verso l'esterno
     ui->resultsTableView->setDefaultDropAction(Qt::CopyAction);
     for (int i = 0; i < ColumnIndex::ColumnCount; ++i)
     {
@@ -122,9 +131,7 @@ void MainWindow::setupConnections()
     connect(m_modeGroup, SIGNAL(idClicked(int)),
         this, SLOT(onSearchModeChanged(int)));
     connect(m_modeGroup, &QButtonGroup::idClicked, this, [this](int id)
-    {
-        m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(id));
-    });
+    { m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(id)); });
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
     connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
     connect(ui->comboSearch->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
@@ -252,9 +259,10 @@ void MainWindow::onSearchRequested()
     // 2. Disabilita temporaneamente il sorting dinamico sul Proxy Model!
     // VITALISSIMO per le prestazioni durante la ricerca: se il Proxy ordina ogni volta
     // che aggiungi righe, la CPU va al 100%.
-    //m_proxyModel->setDynamicSortFilter(false);
+    // m_proxyModel->setDynamicSortFilter(false);
     // 3. Avvia il timer di flush
-    m_searchTimer.start(); m_flushTimer->start();
+    m_searchTimer.start();
+    m_flushTimer->start();
     m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText().trimmed(), ui->checkInvertPathFilter->isChecked());
     // Avvia la ricerca plocate
     QString sSearchText = ui->comboSearch->currentText().trimmed();
@@ -320,7 +328,7 @@ void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
     // 2. Scarica gli ultimi elementi rimasti nel buffer temporaneo
     flushPendingResults();
     // 3. Riavvia l'ordinamento dinamico del Proxy Model a ricerca ultimata
-    //m_proxyModel->setDynamicSortFilter(true);
+    // m_proxyModel->setDynamicSortFilter(true);
     // 4. Salva o aggiorna le variabili di stato (se le usi per la statusbar)
     m_lastTotalResults = totalResults;
     m_lastElapsedTimeMs = elapsedTimeMs;
@@ -466,7 +474,7 @@ void MainWindow::loadSettings()
     if (!btn)
     {
         btn = m_modeGroup->button(ModeAll);
-        savedId = ModeAll;   // <-- importante: allinea l'id al fallback
+        savedId = ModeAll; // <-- importante: allinea l'id al fallback
     }
     btn->setChecked(true);
     // Applica subito al proxy, senza aspettare un click
@@ -506,23 +514,34 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     QAction *copyFullPathAction = new QAction(QStringLiteral("Copy Full Path"), &contextMenu);
     QAction *showInFileManagerAction = new QAction(QStringLiteral("Open in File Manager"), &contextMenu);
     showInFileManagerAction->setIcon(QIcon::fromTheme("system-file-manager"));
+    QAction *openConsoleAction = new QAction(QStringLiteral("Open terminal in path"), &contextMenu);
+    openConsoleAction->setIcon(QIcon::fromTheme("utilities-terminal"));
     QAction *propertiesAction = new QAction(QStringLiteral("Properties"), &contextMenu);
     propertiesAction->setIcon(QIcon::fromTheme("dialog-object-properties"));
     QAction *deleteAction = new QAction(QStringLiteral("Delete"), &contextMenu);
     deleteAction->setIcon(QIcon::fromTheme("delete"));
+    QAction *moveToTrashAction = new QAction(QStringLiteral("Trash"), &contextMenu);
+    moveToTrashAction->setIcon(QIcon::fromTheme("trash-empty"));
     // Enable actions only if a valid row was clicked
     copyFilenameAction->setEnabled(isRowSelected);
     copyPathAction->setEnabled(isRowSelected);
     copyFullPathAction->setEnabled(isRowSelected);
     showInFileManagerAction->setEnabled(isRowSelected);
+    openConsoleAction->setEnabled(isRowSelected);
     deleteAction->setEnabled(isRowSelected);
+    moveToTrashAction->setEnabled(isRowSelected);
     propertiesAction->setEnabled(isRowSelected);
     // Connect signals to slots
     connect(copyFilenameAction, &QAction::triggered, this, &MainWindow::onActionCopyFilenameTriggered);
     connect(copyPathAction, &QAction::triggered, this, &MainWindow::onActionCopyPathTriggered);
     connect(copyFullPathAction, &QAction::triggered, this, &MainWindow::onActionCopyFullPathTriggered);
     connect(showInFileManagerAction, &QAction::triggered, this, &MainWindow::onActionShowInFileManagerTriggered);
-    connect(deleteAction, &QAction::triggered, this, &MainWindow::onActionDeleteRowTriggered);
+    connect(deleteAction, &QAction::triggered, this, [this]() {
+        deleteSelectedRows(false);
+    });
+    connect(moveToTrashAction, &QAction::triggered, this, [this]() {
+        deleteSelectedRows(true);
+    });
     // Populate menu layout
     contextMenu.addAction(copyFilenameAction);
     contextMenu.addAction(copyPathAction);
@@ -553,14 +572,56 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
             m_kioActions->setItemListProperties(KFileItemListProperties(itemList));
             m_kioActions->insertOpenWithActionsTo(nullptr, &contextMenu, QStringList());
             connect(propertiesAction, &QAction::triggered, this, [this, item]()
+            { KPropertiesDialog::showDialog(item, this); });
+            const QString targetDir = QFileInfo(path).absoluteFilePath();
+            if (!targetDir.isEmpty() && QDir(targetDir).exists())
             {
-                KPropertiesDialog::showDialog(item, this);
-            });
+                openConsoleAction->setEnabled(true);
+                connect(openConsoleAction, &QAction::triggered, this, [this, targetDir]()
+                {
+                    auto *job = new KTerminalLauncherJob(QString(), this);
+                    job->setWorkingDirectory(targetDir);
+                    connect(job, &KJob::result, this, [this, targetDir](KJob * finishedJob)
+                    {
+                        if (finishedJob->error() == 0)
+                        {
+                            return;
+                        }
+                        // Fallback per LXQt / altri DE se konsole o kdeglobals non sono configurati
+                        static const QStringList terminals =
+                        {
+                            QStringLiteral("xdg-terminal-exec"),
+                            QStringLiteral("qterminal"),
+                            QStringLiteral("konsole"),
+                            QStringLiteral("xfce4-terminal"),
+                            QStringLiteral("gnome-terminal"),
+                            QStringLiteral("lxterminal"),
+                            QStringLiteral("mate-terminal"),
+                            QStringLiteral("alacritty"),
+                            QStringLiteral("kitty"),
+                            QStringLiteral("xterm")
+                        };
+                        for (const QString &term : terminals)
+                        {
+                            const QString exe = QStandardPaths::findExecutable(term);
+                            if (!exe.isEmpty() && QProcess::startDetached(exe, {}, targetDir))
+                            {
+                                return;
+                            }
+                        }
+                        QMessageBox::warning(this, tr("Error"),
+                            tr("Unable to open terminal:\n%1").arg(finishedJob->errorString()));
+                    });
+                    job->start();
+                });
+            }
         }
     }
     contextMenu.addAction(showInFileManagerAction);
+    contextMenu.addAction(openConsoleAction);
     contextMenu.addAction(propertiesAction);
     contextMenu.addSeparator();
+    contextMenu.addAction(moveToTrashAction);
     contextMenu.addAction(deleteAction);
     // Show menu at global cursor position
     contextMenu.exec(ui->resultsTableView->viewport()->mapToGlobal(pos));
@@ -615,6 +676,110 @@ void MainWindow::onActionCopyFullPathTriggered()
     QApplication::clipboard()->setText(fullPath);
 }
 
+void MainWindow::deleteSelectedRows(bool moveToTrash)
+{
+    auto *selModel = ui->resultsTableView->selectionModel();
+    if (!selModel)
+    {
+        return;
+    }
+    // 1. Raccoglie tutte le righe sorgente uniche selezionate
+    // (funziona sia con SelectRows che con SelectItems)
+    QSet<int> uniqueRows;
+    const QModelIndexList selected = selModel->selectedIndexes();
+    for (const QModelIndex &proxyIdx : selected)
+    {
+        if (!proxyIdx.isValid())
+        {
+            continue;
+        }
+        const QModelIndex sourceIdx = m_proxyModel->mapToSource(proxyIdx);
+        if (sourceIdx.isValid())
+        {
+            uniqueRows.insert(sourceIdx.row());
+        }
+    }
+    if (uniqueRows.isEmpty())
+    {
+        return;
+    }
+    // 2. Ordina gli indici in ordine DECRESCENTE (dal basso verso l'alto)
+    // Così removeRow(row) non sposta gli indici delle righe ancora da processare
+    QList<int> rows(uniqueRows.cbegin(), uniqueRows.cend());
+    std::sort(rows.begin(), rows.end(), std::greater<int>());
+    // 3. Messaggio di conferma adeguato (singolo o multiplo)
+    QString confirmMsg;
+    if (rows.size() == 1)
+    {
+        const int r = rows.first();
+        const QString fullPath = QDir(m_resultsModel->index(r, ColumnIndex::Path).data(Qt::DisplayRole).toString())
+            .filePath(m_resultsModel->index(r, ColumnIndex::Name).data(Qt::DisplayRole).toString());
+        confirmMsg = moveToTrash
+            ? tr("Are you sure you want to move this item to the Trash?\n\n%1").arg(fullPath)
+            : tr("Are you sure you want to permanently delete this item?\n\n%1").arg(fullPath);
+    }
+    else
+    {
+        confirmMsg = moveToTrash
+            ? tr("Are you sure you want to move %1 selected items to the Trash?").arg(rows.size())
+            : tr("Are you sure you want to permanently delete %1 selected items?").arg(rows.size());
+    }
+    const auto reply = QMessageBox::warning(
+            this,
+            moveToTrash ? tr("Confirm Move to Trash") : tr("Confirm Permanent Deletion"),
+            confirmMsg,
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::No);
+    if (reply != QMessageBox::Yes)
+    {
+        return;
+    }
+    // 4. Esegue l'operazione su ogni riga selezionata
+    QStringList failedItems;
+    for (int row : rows)
+    {
+        const QString filename = m_resultsModel->index(row, ColumnIndex::Name).data(Qt::DisplayRole).toString();
+        const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
+        const QString fullPath = QDir(path).filePath(filename);
+        bool ok = false;
+        if (moveToTrash)
+        {
+            ok = QFile::moveToTrash(fullPath);
+        }
+        else
+        {
+            QFileInfo info(fullPath);
+            if (info.isDir() && !info.isSymLink())
+            {
+                ok = QDir(fullPath).removeRecursively();
+            }
+            else
+            {
+                ok = QFile::remove(fullPath);
+            }
+        }
+        if (ok)
+        {
+            m_resultsModel->removeRow(row);
+        }
+        else
+        {
+            failedItems << fullPath;
+        }
+    }
+    // 5. Eventuale riepilogo degli errori
+    if (!failedItems.isEmpty())
+    {
+        QMessageBox::critical(
+            this,
+            tr("Operation Error"),
+            tr("Failed to process %1 item(s):\n\n%2")
+            .arg(failedItems.size())
+            .arg(failedItems.join(QLatin1Char('\n'))));
+    }
+}
+
+/*
 void MainWindow::onActionDeleteRowTriggered()
 {
     // 1. Recupera l'indice visivo selezionato nella QTableView
@@ -679,6 +844,7 @@ void MainWindow::onActionDeleteRowTriggered()
             QStringLiteral("Failed to delete the selected item. Check your system permissions."));
     }
 }
+*/
 
 void MainWindow::onActionShowInFileManagerTriggered()
 {
@@ -992,7 +1158,8 @@ void MainWindow::exportTableToCsv()
     const QString text = buildCsvText(QLatin1Char(';'));
     if (!exporter.saveToFile(text, filePath, &errorMessage))
         QMessageBox::warning(this, tr("Export CSV"), errorMessage);
-    else ui->statusbar->showMessage("Exported to CSV file.");
+    else
+        ui->statusbar->showMessage("Exported to CSV file.");
 }
 
 QList<int> MainWindow::rowsForFileExport() const
@@ -1045,14 +1212,14 @@ void MainWindow::on_actionSelect_all_triggered()
 {
     if (ui->resultsTableView->model())
         ui->resultsTableView->selectAll();
-    //updateExportActions(); // per aggiornare "Select none"
+    // updateExportActions(); // per aggiornare "Select none"
 }
 
 void MainWindow::on_actionSelect_none_triggered()
 {
     if (auto *sel = ui->resultsTableView->selectionModel())
         sel->clearSelection();
-    //updateExportActions();
+    // updateExportActions();
 }
 
 void MainWindow::installHistoryContextMenu(QComboBox *combo, const QString &historyKey)

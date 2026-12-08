@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(QLocate LANGUAGES CXX)
-set(APP_VERSION "1.0.4")
+set(APP_VERSION "1.0.5")
 configure_file(version.h.in version.h @ONLY)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 # include_directories(${CMAKE_CURRENT_BINARY_DIR})
@@ -33,7 +33,6 @@ qt_add_executable(QLocate
     widgets/autowidthcombobox.h widgets/autowidthcombobox.cpp
 )
 target_include_directories(QLocate PRIVATE
-    # ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/widgets
     ${CMAKE_CURRENT_SOURCE_DIR}/models
     ${CMAKE_CURRENT_SOURCE_DIR}/core
