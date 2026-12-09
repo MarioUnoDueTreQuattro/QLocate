@@ -73,10 +73,10 @@ MainWindow::MainWindow(QWidget *parent)
     onFilterColumnsChanged();
     setupTableView();
     setupConnections();
-    loadSettings();
     m_flushTimer = new QTimer(this);
-    m_flushTimer->setInterval(FLUSH_INTERVAL_MS);
+    m_flushTimer->setInterval(m_flushIntervalMillisecs);
     connect(m_flushTimer, &QTimer::timeout, this, &MainWindow::flushPendingResults);
+    loadSettings();
     updateExportActions();
     installHistoryContextMenu(ui->comboSearch, QStringLiteral("history_searchPattern"));
     installHistoryContextMenu(ui->comboGrepFilter, QStringLiteral("history_grepPattern"));
@@ -480,7 +480,10 @@ void MainWindow::loadSettings()
     btn->setChecked(true);
     // Applica subito al proxy, senza aspettare un click
     m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(savedId));
-    m_maxHistorySize=settings->value("maxHistorySize", 50).toInt();
+    m_maxHistorySize = settings->value("maxHistorySize", 50).toInt();
+    m_flushIntervalMillisecs = settings->value("flushIntervalMillisecs", 1000).toInt();
+    m_flushTimer->setInterval(m_flushIntervalMillisecs);
+    m_batchSizeThreshold = settings->value("batchSizeThreshold", 2000).toInt();
 }
 
 void MainWindow::saveSettings()
@@ -1077,7 +1080,7 @@ void MainWindow::onSearchResultFound(const FileItem &item)
     m_pendingResults.append(item);
     // Se il buffer diventa molto grande prima del tick del timer,
     // forziamo uno scarico immediato per non saturare la RAM
-    if (m_pendingResults.size() >= BATCH_SIZE_THRESHOLD)
+    if (m_pendingResults.size() >= m_batchSizeThreshold)
     {
         flushPendingResults();
     }
@@ -1106,8 +1109,10 @@ void MainWindow::on_actionSettings_triggered()
 void MainWindow::settingsDialogAccepted()
 {
     qDebug() << __PRETTY_FUNCTION__;
-    m_maxHistorySize=settings->value("maxHistorySize", 50).toInt();
-
+    m_maxHistorySize = settings->value("maxHistorySize", 50).toInt();
+    m_flushIntervalMillisecs = settings->value("flushIntervalMillisecs", 1000).toInt();
+    m_flushTimer->setInterval(m_flushIntervalMillisecs);
+    m_batchSizeThreshold = settings->value("batchSizeThreshold", 2000).toInt();
 }
 
 QString MainWindow::buildCsvText(QChar separator) const
@@ -1190,7 +1195,7 @@ QList<int> MainWindow::rowsForFileExport() const
 QString MainWindow::exportDirectory() const
 {
     const QString savedDirectory =
-        settings->value(QStringLiteral("export/lastDirectory")).toString();
+        settings->value(QStringLiteral("Export/lastDirectory")).toString();
     // The saved folder may have been removed or unmounted since last time
     if (!savedDirectory.isEmpty() && QDir(savedDirectory).exists())
         return savedDirectory;
@@ -1200,7 +1205,7 @@ QString MainWindow::exportDirectory() const
 void MainWindow::rememberExportDirectory(const QString &filePath)
 {
     const QString directory = QFileInfo(filePath).absolutePath();
-    settings->setValue(QStringLiteral("export/lastDirectory"), directory);
+    settings->setValue(QStringLiteral("Export/lastDirectory"), directory);
 }
 
 void MainWindow::updateExportActions()
@@ -1256,7 +1261,7 @@ void MainWindow::installHistoryContextMenu(QComboBox *combo, const QString &hist
 
 void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
 {
-    HistoryEditorDialog dlg( "Manage history of " + combo->objectName(),
+    HistoryEditorDialog dlg("Manage history of " + combo->objectName(),
         settings->value(historyKey).toStringList(), this);
     if (dlg.exec() != QDialog::Accepted)
         return;

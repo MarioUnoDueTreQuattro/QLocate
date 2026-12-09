@@ -44,6 +44,9 @@ void SettingsDialog::setupDialog()
     ui->checkConfirmDelete->setChecked(settingsMgr->value(QStringLiteral("ConfirmDelete"), true).toBool());
     ui->checkConfirmTrash->setChecked(settingsMgr->value(QStringLiteral("ConfirmTrash"), true).toBool());
     ui->spinBoxHistoryLimit->setValue(settingsMgr->value("maxHistorySize", 50).toInt());
+    ui->spinBoxFlushIntervalMillisecs->setValue(settingsMgr->value("flushIntervalMillisecs", 1000).toInt());
+    ui->spinBoxBatchSizeThreshold->setValue(settingsMgr->value("batchSizeThreshold", 2000).toInt());
+
 }
 
 void SettingsDialog::saveSettings()
@@ -55,6 +58,8 @@ void SettingsDialog::saveSettings()
     settingsMgr->setValue(QStringLiteral("ConfirmDelete"), ui->checkConfirmDelete->isChecked());
     settingsMgr->setValue(QStringLiteral("ConfirmTrash"), ui->checkConfirmTrash->isChecked());
     settingsMgr->setValue(QStringLiteral("maxHistorySize"),ui->spinBoxHistoryLimit->value());
+    settingsMgr->setValue(QStringLiteral("flushIntervalMillisecs"),ui->spinBoxFlushIntervalMillisecs->value());
+    settingsMgr->setValue(QStringLiteral("batchSizeThreshold"),ui->spinBoxBatchSizeThreshold->value());
     settingsMgr->sync();
 }
 
