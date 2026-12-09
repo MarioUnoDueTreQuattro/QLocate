@@ -20,7 +20,7 @@
 #include <QCloseEvent>
 #include <QDBusConnection>
 #include <QDBusMessage>
-#include <QDebug> // Utility per stampare messaggi di controllo in console
+#include <QDebug>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -1057,6 +1057,9 @@ void MainWindow::setupWidgets()
     ui->comboSearch->lineEdit()->setClearButtonEnabled(true);
     ui->comboGrepFilter->lineEdit()->setClearButtonEnabled(true);
     ui->comboTableFilter->lineEdit()->setClearButtonEnabled(true);
+    ui->comboSearch->setObjectName("\"Search term\"");
+    ui->comboGrepFilter->setObjectName("\"Search filter\"");
+    ui->comboTableFilter->setObjectName("\"Filter results\"");
     ui->btnSearch->setFocusPolicy(Qt::NoFocus);
     ui->btnStop->setFocusPolicy(Qt::NoFocus);
 }
@@ -1250,7 +1253,7 @@ void MainWindow::installHistoryContextMenu(QComboBox *combo, const QString &hist
 
 void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
 {
-    HistoryEditorDialog dlg(tr("Manage history"),
+    HistoryEditorDialog dlg( "Manage history of " + combo->objectName(),
         settings->value(historyKey).toStringList(), this);
     if (dlg.exec() != QDialog::Accepted)
         return;

@@ -19,16 +19,19 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
-
+    bool eventFilter(QObject *obj, QEvent *event) override;
 private:
     Ui::HistoryEditorDialog *ui;
     void loadDialogGeometry();
     void saveDialogGeometry();
     QSettings m_settings; // o passa il puntatore a settings della MainWindow
 private slots:
+    void addItem();
     void editCurrent();
     void removeCurrent();
     void moveUp();
     void moveDown();
+    void moveTop();
+    void moveBottom();
     void refreshButtons();
 };

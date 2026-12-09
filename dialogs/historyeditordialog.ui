@@ -22,6 +22,16 @@
      <item>
       <layout class="QVBoxLayout" name="verticalLayout">
        <item>
+        <widget class="QPushButton" name="btnAdd">
+         <property name="text">
+          <string>Add</string>
+         </property>
+         <property name="icon">
+          <iconset theme="list-add"/>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QPushButton" name="btnEdit">
          <property name="text">
           <string>Edit</string>
@@ -55,6 +65,16 @@
         </spacer>
        </item>
        <item>
+        <widget class="QPushButton" name="btnTop">
+         <property name="text">
+          <string>Move top</string>
+         </property>
+         <property name="icon">
+          <iconset theme="go-top"/>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QPushButton" name="btnUp">
          <property name="text">
           <string>Move up</string>
@@ -71,6 +91,16 @@
          </property>
          <property name="icon">
           <iconset theme="QIcon::ThemeIcon::GoDown"/>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnBottom">
+         <property name="text">
+          <string>Move bottom</string>
+         </property>
+         <property name="icon">
+          <iconset theme="go-bottom"/>
          </property>
         </widget>
        </item>
