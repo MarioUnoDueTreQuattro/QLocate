@@ -211,7 +211,7 @@ void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &histo
     // Inserisco il nuovo elemento in testa (MRU)
     history.prepend(newText);
     // Maintengo solo i primi MAX_ITEMS
-    while (history.size() > MAX_SEARCH_HISTORY_SIZE)
+    while (history.size() > m_maxHistorySize)
     {
         history.removeLast();
     }
@@ -480,6 +480,7 @@ void MainWindow::loadSettings()
     btn->setChecked(true);
     // Applica subito al proxy, senza aspettare un click
     m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(savedId));
+    m_maxHistorySize=settings->value("maxHistorySize", 50).toInt();
 }
 
 void MainWindow::saveSettings()
@@ -1105,6 +1106,8 @@ void MainWindow::on_actionSettings_triggered()
 void MainWindow::settingsDialogAccepted()
 {
     qDebug() << __PRETTY_FUNCTION__;
+    m_maxHistorySize=settings->value("maxHistorySize", 50).toInt();
+
 }
 
 QString MainWindow::buildCsvText(QChar separator) const
@@ -1257,7 +1260,7 @@ void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
         settings->value(historyKey).toStringList(), this);
     if (dlg.exec() != QDialog::Accepted)
         return;
-    const QStringList history = normalizedHistory(dlg.items(), MAX_SEARCH_HISTORY_SIZE);
+    const QStringList history = normalizedHistory(dlg.items(), m_maxHistorySize);
     settings->setValue(historyKey, history);
     applyHistoryToCombo(combo, history);
 }

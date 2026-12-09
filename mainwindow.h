@@ -93,7 +93,7 @@ private:
     void updateSizeFilter();
     void setupWidgets();
     void saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey);
-    const int MAX_SEARCH_HISTORY_SIZE = 25;
+    int m_maxHistorySize = 50;
     QTimer *m_flushTimer;
     QElapsedTimer m_searchTimer;
     QVector<FileItem> m_pendingResults;

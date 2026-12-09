@@ -29,6 +29,7 @@ HistoryEditorDialog::HistoryEditorDialog(const QString &title,
     connect(ui->btnBottom, &QPushButton::clicked, this, &HistoryEditorDialog::moveBottom);
     connect(ui->listHistory, &QListWidget::itemDoubleClicked, this, &HistoryEditorDialog::editCurrent);
     connect(ui->listHistory, &QListWidget::currentRowChanged, this, &HistoryEditorDialog::refreshButtons);
+    connect(ui->listHistory->model(), &QAbstractItemModel::rowsMoved, this, &HistoryEditorDialog::refreshButtons);
     connect(this, &QDialog::finished, this, [this](int)
     { saveDialogGeometry(); });
     if (ui->listHistory->count() > 0) ui->listHistory->setCurrentRow(0);
