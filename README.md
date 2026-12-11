@@ -4,6 +4,8 @@ A fast, native **Qt6 / C++** graphical front-end for
 [plocate](https://plocate.sesse.net/) on Linux, designed with tight **KDE
 Frameworks 6 (KIO)** and **systemd** integration.
 
+![Screenshot](20261211-040319.png)
+
 **Features**
 
 - **Fast Asynchronous Search:** Streams results from `plocate` in batches
@@ -57,7 +59,6 @@ Frameworks 6 (KIO)** and **systemd** integration.
 ```
 sudo zypper install cmake gcc-c++ plocate qt6-base-devel kf6-kio-devel
 
-
 ```
 Usa il codice con cautela.
 
@@ -75,7 +76,6 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 
 cmake --build build -j$(nproc)
 
-
 ```
 Usa il codice con cautela.
 
@@ -85,7 +85,6 @@ Run the application:
 
 ```
 ./build/QLocate
-
 
 ```
 Usa il codice con cautela.
@@ -121,7 +120,6 @@ polkit.addRule(function(action, subject) {
 
 });
 
-
 ```
 Usa il codice con cautela.
 
@@ -131,7 +129,6 @@ To enable automatic periodic indexing in the background:
 
 ```
 sudo systemctl enable --now plocate-updatedb.timer
-
 
 ```
 Usa il codice con cautela.
