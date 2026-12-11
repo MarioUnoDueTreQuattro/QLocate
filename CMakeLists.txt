@@ -47,15 +47,57 @@ target_link_libraries(QLocate PRIVATE
     KF6::KIOWidgets
 )
 
+include(GNUInstallDirs)
+
 install(TARGETS QLocate
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
+install(FILES data/QLocate.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/QLocate.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
-qt_generate_deploy_app_script(
-    TARGET QLocate
-    OUTPUT_SCRIPT deploy_script
-    NO_UNSUPPORTED_PLATFORM_ERROR
+if(WIN32 OR APPLE)
+    qt_generate_deploy_app_script(
+        TARGET QLocate
+        OUTPUT_SCRIPT deploy_script
+        NO_UNSUPPORTED_PLATFORM_ERROR
+    )
+    install(SCRIPT ${deploy_script})
+endif()
+
+# --- Configurazione CPack per generare l'RPM ---
+set(CPACK_PACKAGE_NAME "qlocate")
+set(CPACK_PACKAGE_VERSION ${APP_VERSION})
+set(CPACK_PACKAGE_VENDOR "MarioUnoDueTreQuattro")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Fast Qt6 / KDE Frameworks 6 graphical front-end for plocate")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/MarioUnoDueTreQuattro/QLocate")
+set(CPACK_PACKAGE_CONTACT "MarioUnoDueTreQuattro <noreply@github.com>")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
+
+# Genera pacchetto RPM con prefix /usr
+set(CPACK_GENERATOR "RPM")
+set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
+set(CPACK_RPM_PACKAGE_GROUP "System/Filesystems")
+
+# Dipendenze runtime: le librerie Qt6/KF6 vengono rilevate in automatico da rpmbuild,
+# aggiungiamo esplicitamente plocate che viene invocato come processo esterno
+set(CPACK_RPM_PACKAGE_REQUIRES "plocate")
+
+# Evita conflitti di proprietà sulle directory di sistema standard (/usr, /usr/bin)
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    "/usr"
+    "/usr/bin"
+    "/usr/share"
+    "/usr/share/applications"
+    "/usr/share/icons"
+    "/usr/share/icons/hicolor"
+    "/usr/share/icons/hicolor/scalable"
+    "/usr/share/icons/hicolor/scalable/apps"
 )
-install(SCRIPT ${deploy_script})
+set(CPACK_RPM_PACKAGE_RELEASE "1.opensuse.tumbleweed")
+set(CPACK_RPM_FILE_NAME "${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-1.opensuse.tumbleweed.${CMAKE_SYSTEM_PROCESSOR}.rpm")
+
+include(CPack)

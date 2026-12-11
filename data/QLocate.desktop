@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=QLocate
+GenericName=Locate GUI in Qt6
+Comment=Locate (plocate) GUI in Qt6
+Icon=QLocate
+Exec=QLocate
+Terminal=false
+Actions=
+Categories=Filesystem;System;System-Tools;Utility;
+StartupNotify=true
+StartupWMClass=QLocate
