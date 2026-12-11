@@ -1,19 +1,26 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include <QMainWindow>
-#include <QButtonGroup>
-#include <QSettings>
-#include <QComboBox>
-#include <QTimer>
-#include <QElapsedTimer>
-#include <QVector>
-#include <KFileItemActions>
-#include "searchresultsproxymodel.h"
 #include "searchresultsmodel.h"
+#include "searchresultsproxymodel.h"
+#include <KFileItemActions>
+#include <QButtonGroup>
+#include <QComboBox>
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QLabel>
+#include <QMainWindow>
+#include <QProgressBar>
+#include <QSettings>
+#include <QTimer>
+#include <QVariantMap>
+#include <QVector>
 
 QT_BEGIN_NAMESPACE
-namespace Ui { class MainWindow; }
+namespace Ui
+{
+class MainWindow;
+}
 QT_END_NAMESPACE
 
 enum SearchMode
@@ -41,12 +48,10 @@ protected:
 private slots:
     // Slot collegato al segnale 'resultFound' del tuo motore di ricerca
     void onSearchResultFound(const FileItem &item);
-
     // Slot chiamato dal timer per scaricare il buffer nel modello
     void flushPendingResults();
-
     // Slot chiamato quando la ricerca finisce
-    //void onSearchFinished();
+    // void onSearchFinished();
     // Slot legate all'interfaccia utente
     void onSearchRequested();
     // Slot legate ai segnali di LocateRunner
@@ -61,6 +66,13 @@ private slots:
     void on_actionAbout_QLocate_triggered();
     void on_actionSettings_triggered();
 private:
+    QLabel *m_dbStatusLabel;
+    QProgressBar *m_dbProgressBar;
+    void setupSystemdMonitor();
+    void setUpdatingState(bool isUpdating);
+    void updateDbTimestamp();
+    QDateTime m_lastDbUpdate;
+    void fetchLastDbUpdateFromSystemd();
     void setupTableView();
     void setupConnections();
     void loadSettings();
@@ -78,7 +90,7 @@ private:
     // Componenti della vista e del modello
     SearchResultsModel *m_resultsModel{nullptr};
     SearchResultsProxyModel *m_proxyModel;
-    //SearchProxyModel *m_proxyModel{nullptr};
+    // SearchProxyModel *m_proxyModel{nullptr};
     FileItemDelegate *m_delegate{nullptr};
     // Motore di ricerca asincrono
     LocateRunner *m_locateRunner{nullptr};
@@ -95,6 +107,7 @@ private:
     void saveCurrentSearchToCombo(QComboBox *combo, const QString &historyKey);
     int m_maxHistorySize = 50;
     QTimer *m_flushTimer;
+    QTimer *m_dbAgeTimer;
     QElapsedTimer m_searchTimer;
     QVector<FileItem> m_pendingResults;
     int m_flushIntervalMillisecs = 1000; // Ogni quanto aggiornare la GUI (es. 250 ms)
@@ -105,11 +118,14 @@ private:
     void rememberExportDirectory(const QString &filePath);
     void installHistoryContextMenu(QComboBox *combo, const QString &historyKey);
 private slots:
+    void onSystemdPropertiesChanged(const QString &interfaceName,
+                                    const QVariantMap &changedProperties,
+                                    const QStringList &invalidatedProperties);
     void updateExportActions();
     void settingsDialogAccepted();
     void copyTableToClipboard();
-    void copyPathsToClipboard();   // text only
-    void copyFilesToClipboard();   // file URLs only
+    void copyPathsToClipboard(); // text only
+    void copyFilesToClipboard(); // file URLs only
     void exportTableToCsv();
     void on_actionSelect_all_triggered();
     void on_actionSelect_none_triggered();

@@ -19,7 +19,9 @@
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QDBusConnection>
+#include <QDBusInterface>
 #include <QDBusMessage>
+#include <QDBusReply>
 #include <QDebug>
 #include <QDesktopServices>
 #include <QDir>
@@ -67,9 +69,16 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
+    // Timer per aggiornare il testo relativo ("X min fa") ogni minuto
+    m_dbAgeTimer = new QTimer(this);
+    m_dbAgeTimer->setInterval(60000);
+    connect(m_dbAgeTimer, &QTimer::timeout, this, &MainWindow::updateDbTimestamp);
+    m_dbAgeTimer->start();
     m_kioActions = new KFileItemActions(this);
     m_kioActions->setParentWidget(this);
     setupWidgets();
+    // Legge stato attuale e ultimo timestamp da systemd
+    setupSystemdMonitor();
     onFilterColumnsChanged();
     setupTableView();
     setupConnections();
@@ -542,13 +551,9 @@ void MainWindow::onTableViewContextMenuRequested(const QPoint &pos)
     connect(copyFullPathAction, &QAction::triggered, this, &MainWindow::onActionCopyFullPathTriggered);
     connect(showInFileManagerAction, &QAction::triggered, this, &MainWindow::onActionShowInFileManagerTriggered);
     connect(deleteAction, &QAction::triggered, this, [this]()
-    {
-        deleteSelectedRows(false);
-    });
+    { deleteSelectedRows(false); });
     connect(moveToTrashAction, &QAction::triggered, this, [this]()
-    {
-        deleteSelectedRows(true);
-    });
+    { deleteSelectedRows(true); });
     // Populate menu layout
     contextMenu.addAction(copyFilenameAction);
     contextMenu.addAction(copyPathAction);
@@ -884,8 +889,8 @@ void MainWindow::onActionShowInFileManagerTriggered()
     const QString canonicalPath = fileInfo.canonicalFilePath();
     const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
     const bool isKde = desktop.contains("kde") || desktop.contains("plasma");
-    QSettings settings;
-    const bool forceDolphin = settings.value("ForceDolphin", !isKde).toBool();
+    // QSettings settings;
+    const bool forceDolphin = settings->value("ForceDolphin", !isKde).toBool();
     if (!forceDolphin)
     {
         // 1. Primary method: Call org.freedesktop.FileManager1 via D-Bus (native Plasma/Dolphin)
@@ -929,35 +934,48 @@ void MainWindow::on_actionUpdate_database_triggered()
 {
     auto *process = new QProcess(this);
     const QString program = QStringLiteral("pkexec");
-    const QStringList arguments = {QStringLiteral("updatedb")};
-    // Use QPointer inside lambdas to ensure memory safety if 'process' is deleted elsewhere
+    const QStringList arguments =
+    {
+        QStringLiteral("systemctl"),
+        QStringLiteral("start"),
+        QStringLiteral("plocate-updatedb.service")
+    };
+    // Disabilita l'azione durante l'esecuzione per evitare doppi clic
+    ui->actionUpdate_database->setEnabled(false);
     QPointer<QProcess> safeProcess(process);
-    // Handle normal process completion
     QObject::connect(process, &QProcess::finished, this, [this, safeProcess](int exitCode, QProcess::ExitStatus exitStatus)
     {
+        ui->actionUpdate_database->setEnabled(true);
         if (!safeProcess) return;
         if (exitStatus == QProcess::NormalExit && exitCode == 0)
         {
             qInfo() << "File database updated successfully.";
-            ui->statusbar->showMessage("Database updated successfully.");
+            ui->statusbar->showMessage(tr("Database updated successfully."), 5000);
+        }
+        else if (exitCode == 126 || exitCode == 127)
+        {
+            // Codice standard di pkexec quando l'utente chiude o annulla il prompt della password
+            qInfo() << "Database update canceled by user.";
+            ui->statusbar->showMessage(tr("Database update canceled."), 3000);
         }
         else
         {
             qWarning() << "Failed to update database. Exit code:" << exitCode
                 << "Exit status:" << exitStatus;
+            ui->statusbar->showMessage(tr("Failed to update database."), 5000);
         }
         safeProcess->deleteLater();
     });
-    // Handle execution errors (e.g., pkexec not installed or process crashed)
-    QObject::connect(process, &QProcess::errorOccurred, this, [safeProcess](QProcess::ProcessError error)
+    QObject::connect(process, &QProcess::errorOccurred, this, [this, safeProcess](QProcess::ProcessError error)
     {
+        ui->actionUpdate_database->setEnabled(true);
         if (!safeProcess) return;
         qCritical() << "QProcess error occurred:" << error;
+        ui->statusbar->showMessage(tr("Error starting update process."), 5000);
         safeProcess->deleteLater();
     });
-    // Start execution asynchronously
     process->start(program, arguments);
-    ui->statusbar->showMessage("Database update started...");
+    //ui->statusbar->showMessage(tr("Updating database..."));
 }
 
 void MainWindow::checkBoxOnlyBasenameChanged()
@@ -1066,6 +1084,16 @@ void MainWindow::setupWidgets()
     ui->comboTableFilter->setObjectName("\"Filter results\"");
     ui->btnSearch->setFocusPolicy(Qt::NoFocus);
     ui->btnStop->setFocusPolicy(Qt::NoFocus);
+    // Barra di avanzamento indeterminata (nascosta finché non parte updatedb)
+    m_dbProgressBar = new QProgressBar(this);
+    m_dbProgressBar->setRange(0, 0);
+    m_dbProgressBar->setMaximumWidth(100);
+    m_dbProgressBar->setMaximumHeight(14);
+    m_dbProgressBar->setTextVisible(false);
+    m_dbProgressBar->hide();
+    m_dbStatusLabel = new QLabel(this);
+    statusBar()->addPermanentWidget(m_dbProgressBar);
+    statusBar()->addPermanentWidget(m_dbStatusLabel);
 }
 
 void MainWindow::on_actionAbout_QLocate_triggered()
@@ -1299,8 +1327,142 @@ void MainWindow::onActionInitializeTriggered()
     ui->comboSizeCondition->setCurrentIndex(0);
     ui->radioAll->setChecked(true);
     m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(0));
-    //ui->comboSizeUnit->setCurrentIndex(0);
+    // ui->comboSizeUnit->setCurrentIndex(0);
     ui->comboSearch->setFocus();
     ui->statusbar->showMessage(tr("Initialized, ready"));
 }
 
+void MainWindow::fetchLastDbUpdateFromSystemd()
+{
+    const QString serviceName = "org.freedesktop.systemd1";
+    const QString propsInterface = "org.freedesktop.DBus.Properties";
+    QDBusConnection systemBus = QDBusConnection::systemBus();
+    // 1. Prova prima dall'ultima esecuzione del servizio (funziona sia per aggiornamenti manuali che automatici)
+    QDBusInterface serviceIface(serviceName,
+        "/org/freedesktop/systemd1/unit/plocate_2dupdatedb_2eservice",
+        propsInterface,
+        systemBus);
+    if (serviceIface.isValid())
+    {
+        QDBusReply<QVariant> reply = serviceIface.call("Get", "org.freedesktop.systemd1.Service", "ExecMainExitTimestamp");
+        if (reply.isValid())
+        {
+            quint64 usec = reply.value().toULongLong();
+            if (usec > 0)
+            {
+                m_lastDbUpdate = QDateTime::fromMSecsSinceEpoch(usec / 1000);
+                return;
+            }
+        }
+    }
+    // 2. Fallback dopo un riavvio del PC: legge l'ultimo scatto persistente del timer
+    QDBusInterface timerIface(serviceName,
+        "/org/freedesktop/systemd1/unit/plocate_2dupdatedb_2etimer",
+        propsInterface,
+        systemBus);
+    if (timerIface.isValid())
+    {
+        QDBusReply<QVariant> reply = timerIface.call("Get", "org.freedesktop.systemd1.Timer", "LastTriggerUSec");
+        if (reply.isValid())
+        {
+            quint64 usec = reply.value().toULongLong();
+            if (usec > 0)
+            {
+                m_lastDbUpdate = QDateTime::fromMSecsSinceEpoch(usec / 1000);
+            }
+        }
+    }
+}
+
+void MainWindow::setupSystemdMonitor()
+{
+    const QString unitPath = "/org/freedesktop/systemd1/unit/plocate_2dupdatedb_2eservice";
+    const QString serviceName = "org.freedesktop.systemd1";
+    const QString propsInterface = "org.freedesktop.DBus.Properties";
+    QDBusConnection systemBus = QDBusConnection::systemBus();
+    // Legge l'ultimo aggiornamento e verifica se è già in esecuzione
+    fetchLastDbUpdateFromSystemd();
+    QDBusInterface iface(serviceName, unitPath, propsInterface, systemBus);
+    if (iface.isValid())
+    {
+        QDBusReply<QVariant> reply = iface.call("Get", "org.freedesktop.systemd1.Unit", "ActiveState");
+        if (reply.isValid())
+        {
+            QString state = reply.value().toString();
+            setUpdatingState(state == "activating" || state == "active");
+        }
+    }
+    systemBus.connect(serviceName,
+        unitPath,
+        propsInterface,
+        "PropertiesChanged",
+        this,
+        SLOT(onSystemdPropertiesChanged(QString, QVariantMap, QStringList)));
+}
+
+void MainWindow::setUpdatingState(bool isUpdating)
+{
+    ui->actionUpdate_database->setEnabled(!isUpdating);
+    if (isUpdating)
+    {
+        m_dbProgressBar->show();
+        m_dbStatusLabel->setText(tr("Updating index..."));
+        m_dbStatusLabel->setToolTip(tr("updatedb is currently running in the background"));
+    }
+    else
+    {
+        m_dbProgressBar->hide();
+        fetchLastDbUpdateFromSystemd();
+        updateDbTimestamp();
+    }
+}
+
+void MainWindow::updateDbTimestamp()
+{
+    if (m_dbAgeTimer && m_dbAgeTimer->isActive())
+    {
+        m_dbAgeTimer->start();
+    }
+    if (!m_lastDbUpdate.isValid())
+    {
+        m_dbStatusLabel->setText(tr("Indexed: never"));
+        return;
+    }
+    qint64 secsAgo = m_lastDbUpdate.secsTo(QDateTime::currentDateTime());
+    QString ageText;
+    if (secsAgo < 60)
+    {
+        ageText = tr("just now");
+    }
+    else if (secsAgo < 3600)
+    {
+        ageText = tr("%1 min ago").arg(secsAgo / 60);
+    }
+    else if (secsAgo < 86400)
+    {
+        qint64 hours = secsAgo / 3600;
+        ageText = (hours == 1) ? tr("1 hour ago") : tr("%1 hours ago").arg(hours);
+    }
+    else
+    {
+        ageText = m_lastDbUpdate.toString("dd/MM HH:mm");
+    }
+    m_dbStatusLabel->setText(tr("Indexed: %1 (%2)")
+        .arg(m_lastDbUpdate.toString("HH:mm"), ageText));
+    m_dbStatusLabel->setToolTip(tr("Last plocate database update: %1")
+        .arg(m_lastDbUpdate.toString("dddd dd/MM/yyyy HH:mm:ss")));
+}
+
+void MainWindow::onSystemdPropertiesChanged(const QString &interfaceName,
+    const QVariantMap &changedProperties,
+    const QStringList &invalidatedProperties)
+{
+    Q_UNUSED(interfaceName);
+    Q_UNUSED(invalidatedProperties);
+    if (changedProperties.contains("ActiveState"))
+    {
+        QString state = changedProperties.value("ActiveState").toString();
+        bool isRunning = (state == "activating" || state == "active");
+        setUpdatingState(isRunning);
+    }
+}
