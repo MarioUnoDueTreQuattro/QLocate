@@ -84,3 +84,7 @@ CMakeLists.txt.user*
 /.kdev4/QLocate.kdev4
 /build*/
 /.qtcreator/
+
+/mainwindow.2026-12-08_00-03.ui
+/mainwindow.ui_bak
+/mainwindow_bak.ui
