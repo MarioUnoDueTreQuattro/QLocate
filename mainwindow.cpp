@@ -53,7 +53,7 @@ static QStringList normalizedHistory(const QStringList &in, int maxItems)
         if (t.isEmpty()) continue;
         bool dup = false;
         for (const QString &c : out)
-            if (c.compare(t, Qt::CaseInsensitive) == 0)
+            if (c.compare(t, Qt::CaseSensitive) == 0)
             {
                 dup = true;
                 break;
@@ -216,7 +216,7 @@ void MainWindow::saveCurrentSearchToCombo(QComboBox *combo, const QString &histo
     }
     // Rimuovo eventuali duplicati (case-insensitive)
     history.removeIf([&newText](const QString & item)
-    { return item.compare(newText, Qt::CaseInsensitive) == 0; });
+    { return item.compare(newText, Qt::CaseSensitive) == 0; });
     // Inserisco il nuovo elemento in testa (MRU)
     history.prepend(newText);
     // Maintengo solo i primi MAX_ITEMS
@@ -1291,11 +1291,22 @@ void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
 {
     HistoryEditorDialog dlg("Manage history of " + combo->objectName(),
         settings->value(historyKey).toStringList(), m_maxHistorySize, this);
-    if (dlg.exec() != QDialog::Accepted)
+    dlg.selectItemByText(combo->currentText());
+    const int ret = dlg.exec();
+    if (ret != QDialog::Accepted && ret != HistoryEditorDialog::SelectRole)
         return;
     const QStringList history = normalizedHistory(dlg.items(), m_maxHistorySize);
     settings->setValue(historyKey, history);
     applyHistoryToCombo(combo, history);
+    // Se l'utente ha premuto "Select", usa l'elemento scelto
+    // const int row = dlg.selectedRow();
+    // if (row >= 0 && row < history.size()) combo->setEditText(history.at(row));
+    if (ret == HistoryEditorDialog::SelectRole)
+    {
+        const QString chosen = dlg.selectedText();
+        if (!chosen.isEmpty())
+            combo->setEditText(chosen);
+    }
 }
 
 void MainWindow::applyHistoryToCombo(QComboBox *combo, const QStringList &history)

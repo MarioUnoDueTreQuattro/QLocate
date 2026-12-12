@@ -3,6 +3,7 @@
 #include <QCloseEvent>
 #include <QInputDialog>
 #include <QMessageBox>
+#include <QShortcut>
 
 namespace
 {
@@ -16,6 +17,29 @@ HistoryEditorDialog::HistoryEditorDialog(const QString &title,
 {
     ui->setupUi(this);
     setWindowTitle(title);
+    ui->buttonBox->button(QDialogButtonBox::Ok)->setDefault(false);
+    ui->buttonBox->button(QDialogButtonBox::Ok)->setAutoDefault(false);
+    auto *enterShortcut = new QShortcut(QKeySequence(Qt::Key_Return), ui->listHistory);
+    enterShortcut->setContext(Qt::WidgetShortcut);
+    connect(enterShortcut, &QShortcut::activated, this, &HistoryEditorDialog::selectCurrent);
+    auto *enterNumpadShortcut = new QShortcut(QKeySequence(Qt::Key_Enter), ui->listHistory);
+    enterNumpadShortcut->setContext(Qt::WidgetShortcut);
+    connect(enterNumpadShortcut, &QShortcut::activated, this, &HistoryEditorDialog::selectCurrent);
+    ui->quickAddContainer->setVisible(false);
+    ui->editQuickAdd->installEventFilter(this);
+    connect(ui->btnQuickAdd, &QPushButton::clicked, this, [this]()
+    {
+        addItemFromText(ui->editQuickAdd->text());
+    });
+    connect(ui->btnQuickAddCancel, &QPushButton::clicked, this, [this]()
+    {
+        ui->quickAddContainer->setVisible(false);
+        ui->listHistory->setFocus();
+    });
+    // connect(ui->editQuickAdd, &QLineEdit::returnPressed, this, [this]()
+    // {
+    //     addItemFromText(ui->editQuickAdd->text());
+    // });
     m_maxHistorySize = maxItems;
     ui->listHistory->setDragDropMode(QAbstractItemView::InternalMove);
     ui->listHistory->viewport()->installEventFilter(this);
@@ -29,7 +53,9 @@ HistoryEditorDialog::HistoryEditorDialog(const QString &title,
     connect(ui->btnAdd, &QPushButton::clicked, this, &HistoryEditorDialog::addItem);
     connect(ui->btnTop, &QPushButton::clicked, this, &HistoryEditorDialog::moveTop);
     connect(ui->btnBottom, &QPushButton::clicked, this, &HistoryEditorDialog::moveBottom);
-    connect(ui->listHistory, &QListWidget::itemDoubleClicked, this, &HistoryEditorDialog::editCurrent);
+    connect(ui->btnSelect, &QPushButton::clicked,
+        this, &HistoryEditorDialog::selectCurrent);
+    connect(ui->listHistory, &QListWidget::itemDoubleClicked, this, &HistoryEditorDialog::selectCurrent);
     connect(ui->listHistory, &QListWidget::currentRowChanged, this, &HistoryEditorDialog::refreshButtons);
     connect(ui->listHistory->model(), &QAbstractItemModel::rowsMoved, this, &HistoryEditorDialog::refreshButtons);
     connect(this, &QDialog::finished, this, [this](int)
@@ -62,7 +88,7 @@ void HistoryEditorDialog::editCurrent()
     {
         auto *other = ui->listHistory->item(i);
         if (other == item) continue;
-        if (other->text().compare(newText, Qt::CaseInsensitive) == 0)
+        if (other->text().compare(newText, Qt::CaseSensitive) == 0)
         {
             QMessageBox::information(this, tr("Duplicate"), tr("The value \"%1\" is already in the list.").arg(newText));
             return;
@@ -86,12 +112,17 @@ void HistoryEditorDialog::editCurrent()
 
 void HistoryEditorDialog::removeCurrent()
 {
-    delete ui->listHistory->takeItem(ui->listHistory->currentRow());
+    const int row = ui->listHistory->currentRow();
+    if (row < 0) return;
+    delete ui->listHistory->takeItem(row);
+    const int newRow = qMin(row, ui->listHistory->count() - 1);
+    if (newRow >= 0) ui->listHistory->setCurrentRow(newRow);
     refreshButtons();
 }
 
 void HistoryEditorDialog::addItem()
 {
+    ui->quickAddContainer->setVisible(false);
     if (m_maxHistorySize > 0 && ui->listHistory->count() >= m_maxHistorySize)
     {
         QMessageBox::information(this, tr("Limit reached"),
@@ -156,10 +187,11 @@ void HistoryEditorDialog::refreshButtons()
     ui->btnEdit->setEnabled(hasSel);
     ui->btnRemove->setEnabled(hasSel);
     ui->btnUp->setEnabled(hasSel && row > 0);
-    ui->btnDown->setEnabled(hasSel && row < ui->listHistory->count() - 1);
+    ui->btnDown->setEnabled(hasSel && row < count - 1);
     ui->btnTop->setEnabled(hasSel && row > 0);
     ui->btnBottom->setEnabled(hasSel && row < count - 1);
-    ui->labelItemsCount->setText(QString("History items count: %1").arg(items().size()));
+    ui->btnSelect->setEnabled(hasSel);
+    ui->labelItemsCount->setText(QString("History items count: %1").arg(count));
 }
 
 void HistoryEditorDialog::loadDialogGeometry()
@@ -198,7 +230,93 @@ bool HistoryEditorDialog::eventFilter(QObject *obj, QEvent *event)
             addItem();
             return true; // L'evento è stato gestito, interrompi la propagazione
         }
-        // Se c'è un elemento, lascia che itemDoubleClicked gestisca normalmente la modifica
+    }
+    else if (obj == ui->editQuickAdd
+             && event->type() == QEvent::KeyPress)
+    {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if (keyEvent->key() == Qt::Key_Return
+            || keyEvent->key() == Qt::Key_Enter)
+        {
+            addItemFromText(ui->editQuickAdd->text());
+            return true;   // consuma: non arriva al dialog
+        }
     }
     return QDialog::eventFilter(obj, event);
+}
+
+int HistoryEditorDialog::selectedRow() const
+{
+    return ui->listHistory->currentRow();
+}
+
+QString HistoryEditorDialog::selectedText() const
+{
+    auto *item = ui->listHistory->currentItem();
+    return item ? item->text() : QString();
+}
+
+void HistoryEditorDialog::selectItemByText(const QString &text)
+{
+    const QString needle = text.trimmed();
+    if (needle.isEmpty()) return;
+    for (int i = 0; i < ui->listHistory->count(); ++i)
+    {
+        auto *item = ui->listHistory->item(i);
+        if (item->text().compare(needle, Qt::CaseSensitive) == 0)
+        {
+            ui->quickAddContainer->setVisible(false);
+            ui->listHistory->setCurrentRow(i);
+            ui->listHistory->scrollToItem(item);
+            return;
+        }
+    }
+    // non trovato: proponi l'aggiunta rapida, precompilata
+    ui->editQuickAdd->setText(needle);
+    ui->quickAddContainer->setVisible(true);
+    ui->editQuickAdd->setFocus();
+    ui->editQuickAdd->selectAll();
+}
+
+void HistoryEditorDialog::addItemFromText(const QString &text)
+{
+    const QString t = text.trimmed();
+    if (t.isEmpty()) return;
+    for (int i = 0; i < ui->listHistory->count(); ++i)
+    {
+        auto *existing = ui->listHistory->item(i);
+        if (existing->text().compare(t, Qt::CaseSensitive) == 0)
+        {
+            // già presente: portalo in cima e chiudi la barra
+            auto *taken = ui->listHistory->takeItem(i);
+            ui->listHistory->insertItem(0, taken);
+            ui->listHistory->setCurrentRow(0);
+            refreshButtons();
+            ui->quickAddContainer->setVisible(false);
+            ui->listHistory->setFocus();
+            return;
+        }
+    }
+    if (m_maxHistorySize > 0 && ui->listHistory->count() >= m_maxHistorySize)
+    {
+        QMessageBox::information(this, tr("Limit reached"),
+            tr("The list can contain at most %1 items.\nLimit can be configured in settings dialog.").arg(m_maxHistorySize));
+        return;
+    }
+    auto *item = new QListWidgetItem(t);
+    //const int row = ui->listHistory->currentRow();
+    // Inserisce dopo l'elemento corrente, oppure in coda se nulla è selezionato
+    //const int insertRow = (row >= 0) ? row + 1 : ui->listHistory->count();
+    ui->listHistory->insertItem(0, item);
+    ui->listHistory->setCurrentRow(0);
+    refreshButtons();
+    ui->quickAddContainer->setVisible(false);
+    ui->listHistory->setFocus();
+}
+
+void HistoryEditorDialog::selectCurrent()
+{
+    if (!ui->listHistory->currentItem())
+        return;
+    done(SelectRole);
 }
