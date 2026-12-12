@@ -950,13 +950,13 @@ void MainWindow::on_actionUpdate_database_triggered()
         if (exitStatus == QProcess::NormalExit && exitCode == 0)
         {
             qInfo() << "File database updated successfully.";
-            ui->statusbar->showMessage(tr("Database updated successfully."), 5000);
+            ui->statusbar->showMessage(tr("Database updated successfully."));
         }
         else if (exitCode == 126 || exitCode == 127)
         {
             // Codice standard di pkexec quando l'utente chiude o annulla il prompt della password
             qInfo() << "Database update canceled by user.";
-            ui->statusbar->showMessage(tr("Database update canceled."), 3000);
+            ui->statusbar->showMessage(tr("Database update canceled."), 5000);
         }
         else
         {
@@ -1441,31 +1441,29 @@ void MainWindow::updateDbTimestamp()
     }
     else if (secsAgo < 86400)
     {
-        const qint64 hours   = secsAgo / 3600;
+        const qint64 hours = secsAgo / 3600;
         const qint64 minutes = (secsAgo % 3600) / 60;
-
         if (hours == 1)
             ageText = minutes > 0
-                          ? tr("1 hour %1 min ago").arg(minutes)
-                          : tr("1 hour ago");
+                ? tr("1 hour %1 min ago").arg(minutes)
+                : tr("1 hour ago");
         else
             ageText = minutes > 0
-                          ? tr("%1 hours %2 min ago").arg(hours).arg(minutes)
-                          : tr("%1 hours ago").arg(hours);
+                ? tr("%1 hours %2 min ago").arg(hours).arg(minutes)
+                : tr("%1 hours ago").arg(hours);
     }
     else if (secsAgo < 7 * 86400) // entro una settimana
     {
-        const qint64 days    = secsAgo / 86400;
-        const qint64 hours   = (secsAgo % 86400) / 3600;
-
+        const qint64 days = secsAgo / 86400;
+        const qint64 hours = (secsAgo % 86400) / 3600;
         if (days == 1)
             ageText = hours > 0
-                          ? tr("1 day %1 h ago").arg(hours)
-                          : tr("1 day ago");
+                ? tr("1 day %1 h ago").arg(hours)
+                : tr("1 day ago");
         else
             ageText = hours > 0
-                          ? tr("%1 days %2 h ago").arg(days).arg(hours)
-                          : tr("%1 days ago").arg(days);
+                ? tr("%1 days %2 h ago").arg(days).arg(hours)
+                : tr("%1 days ago").arg(days);
     }
     else
     {
