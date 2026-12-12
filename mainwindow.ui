@@ -222,7 +222,7 @@
            <item>
             <widget class="QCheckBox" name="checkInvertPathFilter">
              <property name="text">
-              <string>Exclude (grep -v)</string>
+              <string>Exclude</string>
              </property>
             </widget>
            </item>

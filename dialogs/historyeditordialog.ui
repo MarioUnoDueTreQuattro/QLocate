@@ -109,6 +109,13 @@
     </layout>
    </item>
    <item>
+    <widget class="QLabel" name="labelItemsCount">
+     <property name="text">
+      <string>History items count:</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QDialogButtonBox" name="buttonBox">
      <property name="orientation">
       <enum>Qt::Orientation::Horizontal</enum>

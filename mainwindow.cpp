@@ -1290,7 +1290,7 @@ void MainWindow::installHistoryContextMenu(QComboBox *combo, const QString &hist
 void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
 {
     HistoryEditorDialog dlg("Manage history of " + combo->objectName(),
-        settings->value(historyKey).toStringList(), this);
+        settings->value(historyKey).toStringList(), m_maxHistorySize, this);
     if (dlg.exec() != QDialog::Accepted)
         return;
     const QStringList history = normalizedHistory(dlg.items(), m_maxHistorySize);
@@ -1330,6 +1330,7 @@ void MainWindow::onActionInitializeTriggered()
     // ui->comboSizeUnit->setCurrentIndex(0);
     ui->comboSearch->setFocus();
     ui->statusbar->showMessage(tr("Initialized, ready"));
+    setWindowTitle(qAppName());
 }
 
 void MainWindow::fetchLastDbUpdateFromSystemd()

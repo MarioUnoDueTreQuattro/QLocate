@@ -2,6 +2,7 @@
 #include "ui_historyeditordialog.h"
 #include <QCloseEvent>
 #include <QInputDialog>
+#include <QMessageBox>
 
 namespace
 {
@@ -9,12 +10,13 @@ constexpr QLatin1String kGeometryGroup("HistoryEditorDialog");
 }
 
 HistoryEditorDialog::HistoryEditorDialog(const QString &title,
-    const QStringList &items,
+    const QStringList &items, int maxItems,
     QWidget *parent)
     : QDialog(parent), ui(new Ui::HistoryEditorDialog)
 {
     ui->setupUi(this);
     setWindowTitle(title);
+    m_maxHistorySize = maxItems;
     ui->listHistory->setDragDropMode(QAbstractItemView::InternalMove);
     ui->listHistory->viewport()->installEventFilter(this);
     ui->listHistory->addItems(items);
@@ -53,12 +55,34 @@ void HistoryEditorDialog::editCurrent()
     auto *item = ui->listHistory->currentItem();
     if (!item) return;
     bool ok = false;
+    const QString newText = QInputDialog::getText(this, tr("Edit item"), tr("New value:"), QLineEdit::Normal, item->text(), &ok).trimmed();
+    if (!ok || newText.isEmpty()) return;
+    // Dedup: il nuovo testo coincide con un ALTRO elemento?
+    for (int i = 0; i < ui->listHistory->count(); ++i)
+    {
+        auto *other = ui->listHistory->item(i);
+        if (other == item) continue;
+        if (other->text().compare(newText, Qt::CaseInsensitive) == 0)
+        {
+            QMessageBox::information(this, tr("Duplicate"), tr("The value \"%1\" is already in the list.").arg(newText));
+            return;
+        }
+    }
+    item->setText(newText);
+}
+/*
+void HistoryEditorDialog::editCurrent()
+{
+    auto *item = ui->listHistory->currentItem();
+    if (!item) return;
+    bool ok = false;
     const QString newText = QInputDialog::getText(
             this, tr("Edit item"), tr("New value:"),
             QLineEdit::Normal, item->text(), &ok)
         .trimmed();
     if (ok && !newText.isEmpty()) item->setText(newText);
 }
+*/
 
 void HistoryEditorDialog::removeCurrent()
 {
@@ -68,6 +92,12 @@ void HistoryEditorDialog::removeCurrent()
 
 void HistoryEditorDialog::addItem()
 {
+    if (m_maxHistorySize > 0 && ui->listHistory->count() >= m_maxHistorySize)
+    {
+        QMessageBox::information(this, tr("Limit reached"),
+            tr("The list can contain at most %1 items.\nLimit can be configured in settings dialog.").arg(m_maxHistorySize));
+        return;
+    }
     bool ok = false;
     const QString text = QInputDialog::getText(
             this, tr("Add item"), tr("New value:"),
@@ -129,6 +159,7 @@ void HistoryEditorDialog::refreshButtons()
     ui->btnDown->setEnabled(hasSel && row < ui->listHistory->count() - 1);
     ui->btnTop->setEnabled(hasSel && row > 0);
     ui->btnBottom->setEnabled(hasSel && row < count - 1);
+    ui->labelItemsCount->setText(QString("History items count: %1").arg(items().size()));
 }
 
 void HistoryEditorDialog::loadDialogGeometry()

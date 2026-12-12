@@ -10,9 +10,7 @@ class HistoryEditorDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit HistoryEditorDialog(const QString &title,
-        const QStringList &items,
-        QWidget *parent = nullptr);
+    explicit HistoryEditorDialog(const QString &title, const QStringList &items, int maxItems, QWidget *parent = nullptr);
     ~HistoryEditorDialog() override;
 
     QStringList items() const;
@@ -25,6 +23,7 @@ private:
     void loadDialogGeometry();
     void saveDialogGeometry();
     QSettings m_settings; // o passa il puntatore a settings della MainWindow
+    int m_maxHistorySize;
 private slots:
     void addItem();
     void editCurrent();
