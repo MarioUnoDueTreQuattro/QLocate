@@ -348,33 +348,38 @@ void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 
 void MainWindow::updateStatusBar()
 {
-    int visibleResults = m_proxyModel->rowCount();
-    // Se il timer di flush è attivo, la ricerca è in corso:
-    // mostriamo sia il tempo trascorso che gli elementi trovati finora.
+    const int visibleResults = m_proxyModel->rowCount();
     if (m_flushTimer->isActive())
     {
-        qint64 elapsedMs = m_searchTimer.elapsed();
-        ui->statusbar->showMessage(QString("Searching... Elapsed time: %1 ms - %2 items found so far...")
-            .arg(elapsedMs)
+        const qint64 elapsedMs = m_searchTimer.elapsed();
+        const QString elapsedTime =
+            (elapsedMs < 5000)
+            ? QString("%1 ms").arg(elapsedMs)
+            : QString("%1 seconds").arg(elapsedMs / 1000);
+        ui->statusbar->showMessage(
+            QString("Searching... Elapsed time: %1 - %2 items found so far...")
+            .arg(elapsedTime)
             .arg(visibleResults));
         return;
     }
-    // Se c'è un filtro attivo (mostriamo sia visibili che totali)
+    const QString elapsedTime =
+        (m_lastElapsedTimeMs < 5000)
+        ? QString("%1 ms").arg(m_lastElapsedTimeMs)
+        : QString("%1 seconds").arg(m_lastElapsedTimeMs / 1000);
     if (visibleResults != m_lastTotalResults)
     {
-        QString statusMessage = QString("Search completed in %1 ms: %2 of %3 items displayed")
-            .arg(m_lastElapsedTimeMs)
+        ui->statusbar->showMessage(
+            QString("Search completed in %1: %2 of %3 items displayed")
+            .arg(elapsedTime)
             .arg(visibleResults)
-            .arg(m_lastTotalResults);
-        ui->statusbar->showMessage(statusMessage);
+            .arg(m_lastTotalResults));
     }
     else
     {
-        // Nessun filtro applicato
-        QString statusMessage = QString("Search completed in %1 ms: %2 items found")
-            .arg(m_lastElapsedTimeMs)
-            .arg(m_lastTotalResults);
-        ui->statusbar->showMessage(statusMessage);
+        ui->statusbar->showMessage(
+            QString("Search completed in %1: %2 items found")
+            .arg(elapsedTime)
+            .arg(m_lastTotalResults));
     }
     updateExportActions();
 }
