@@ -105,6 +105,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::setupTableView()
 {
+    m_header = ui->resultsTableView->horizontalHeader();
+    m_header->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_header, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(onHeaderContextMenu(QPoint)));
     m_proxyModel->setSourceModel(m_resultsModel);
     m_proxyModel->setDynamicSortFilter(true);
     ui->resultsTableView->setModel(m_proxyModel);
@@ -419,10 +422,9 @@ void MainWindow::loadSettings()
     {
         restoreState(settings->value("WindowState").toByteArray());
     }
-    QHeaderView *header = ui->resultsTableView->horizontalHeader();
-    if (header && settings->contains("ColumnState"))
+    if (m_header != nullptr && settings->contains("ColumnState"))
     {
-        header->restoreState(settings->value("ColumnState").toByteArray());
+        m_header->restoreState(settings->value("ColumnState").toByteArray());
     }
     bool bOnlyBasename = settings->value("OnlyBasename", false).toBool();
     ui->checkBoxOnlyBasename->setChecked(bOnlyBasename);
@@ -505,10 +507,9 @@ void MainWindow::saveSettings()
     // QSettings settings;
     settings->setValue("Geometry", saveGeometry());
     settings->setValue("WindowState", saveState());
-    QHeaderView *header = ui->resultsTableView->horizontalHeader();
-    if (header)
+    if (m_header != nullptr)
     {
-        settings->setValue("ColumnState", header->saveState());
+        settings->setValue("ColumnState", m_header->saveState());
     }
     settings->setValue(QStringLiteral("grep_invertFilter"), ui->checkInvertPathFilter->isChecked());
     settings->setValue(QStringLiteral("filter_filename"), ui->chkFilterName->isChecked());
@@ -1503,4 +1504,18 @@ void MainWindow::onSystemdPropertiesChanged(const QString &interfaceName,
         bool isRunning = (state == "activating" || state == "active");
         setUpdatingState(isRunning);
     }
+}
+
+void MainWindow::onHeaderContextMenu(const QPoint &pos)
+{
+    if (m_header == nullptr) return;
+    QMenu menu(m_header);
+    QAction *action = menu.addAction(tr("Autoresize all culumns"));
+    connect(action, SIGNAL(triggered()), this, SLOT(onAutoResizeAllColumns()));
+    menu.exec(m_header->viewport()->mapToGlobal(pos));
+}
+
+void MainWindow::onAutoResizeAllColumns()
+{
+    ui->resultsTableView->resizeColumnsToContents();
 }

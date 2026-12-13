@@ -8,6 +8,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QHeaderView>
 #include <QLabel>
 #include <QMainWindow>
 #include <QProgressBar>
@@ -66,6 +67,7 @@ private slots:
     void on_actionAbout_QLocate_triggered();
     void on_actionSettings_triggered();
 private:
+    QHeaderView *m_header;
     QLabel *m_dbStatusLabel;
     QProgressBar *m_dbProgressBar;
     void setupSystemdMonitor();
@@ -118,9 +120,11 @@ private:
     void rememberExportDirectory(const QString &filePath);
     void installHistoryContextMenu(QComboBox *combo, const QString &historyKey);
 private slots:
+    void onHeaderContextMenu(const QPoint &pos);
+void onAutoResizeAllColumns();
     void onSystemdPropertiesChanged(const QString &interfaceName,
-                                    const QVariantMap &changedProperties,
-                                    const QStringList &invalidatedProperties);
+        const QVariantMap &changedProperties,
+        const QStringList &invalidatedProperties);
     void updateExportActions();
     void settingsDialogAccepted();
     void copyTableToClipboard();
