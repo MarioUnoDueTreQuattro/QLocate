@@ -285,13 +285,12 @@ void MainWindow::onSearchRequested()
 }
 
 // cleanPath because cleaned by worker
-void MainWindow::onResultFound(const QString &cleanPath)
+void MainWindow::onResultFound(const QString &filePath)
 {
-    //const QString cleanPath = filePath.trimmed();
-    const QFileInfo fileInfo(cleanPath);
+    const QFileInfo fileInfo(filePath);
     if (!fileInfo.exists())
     {
-        qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << cleanPath;
+        qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << filePath;
         return;
     }
     FileItem item;
@@ -299,33 +298,45 @@ void MainWindow::onResultFound(const QString &cleanPath)
     item.path = fileInfo.absolutePath();
     item.size = fileInfo.size();
     item.modified = fileInfo.lastModified();
+    // Evita di costruire QDateTime due volte chiamando birthTime() una sola volta
     const QDateTime birth = fileInfo.birthTime();
     item.created = birth.isValid() ? birth : fileInfo.metadataChangeTime();
-    // item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
     item.extension = fileInfo.suffix().toLower();
     if (fileInfo.isDir())
     {
         item.type = QStringLiteral("Directory");
         item.isDirectory = true;
     }
-    else
+    else if (!item.extension.isEmpty())
     {
-        static const QMimeDatabase mimeDb;
-        const QMimeType mime = mimeDb.mimeTypeForFile(cleanPath, QMimeDatabase::MatchExtension);
-        if (mime.isValid() && !mime.comment().isEmpty())
+        // Cerca prima nella cache delle estensioni
+        auto it = m_typeCache.constFind(item.extension);
+        if (it != m_typeCache.constEnd())
         {
-            item.type = mime.comment();
-        }
-        else if (!item.extension.isEmpty())
-        {
-            item.type = item.extension.toUpper() + QStringLiteral(" File");
+            item.type = *it; // Copia istantanea (Copy-On-Write, zero allocazioni)
         }
         else
         {
-            item.type = QStringLiteral("File");
+            static const QMimeDatabase mimeDb;
+            // Passiamo item.name invece di filePath: con MatchExtension il path non serve
+            const QMimeType mime = mimeDb.mimeTypeForFile(item.name, QMimeDatabase::MatchExtension);
+            const QString comment = mime.isValid() ? mime.comment() : QString();
+            const QString typeStr = !comment.isEmpty()
+                ? comment
+                : (item.extension.toUpper() + QStringLiteral(" File"));
+            m_typeCache.insert(item.extension, typeStr);
+            item.type = typeStr;
         }
     }
-    // ACUMULA il risultato invece di fare l'inserimento diretto nel modello
+    else
+    {
+        // File senza estensione (es. Makefile, README, eseguibili)
+        static const QMimeDatabase mimeDb;
+        const QMimeType mime = mimeDb.mimeTypeForFile(item.name, QMimeDatabase::MatchExtension);
+        const QString comment = mime.isValid() ? mime.comment() : QString();
+        item.type = !comment.isEmpty() ? comment : QStringLiteral("File");
+    }
+    // Accumula il risultato invece di fare l'inserimento diretto nel modello
     m_pendingResults.append(item);
 }
 

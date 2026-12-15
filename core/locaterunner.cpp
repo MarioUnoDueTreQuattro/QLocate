@@ -45,11 +45,7 @@ void LocateRunner::startSearch(const QString &pattern, bool ignoreCase, bool bas
     m_buffer.clear();
     m_resultCount = 0;
     // Split input query into separate terms to support multi-word AND search
-#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     const QStringList terms = pattern.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-#else
-    const QStringList terms = pattern.split(QLatin1Char(' '), QString::SkipEmptyParts);
-#endif
     if (terms.isEmpty())
     {
         return;

@@ -11,6 +11,18 @@
 #include <QSet>
 #include "columnindex.h"
 
+static QString formatDateTimeFast(const QDateTime &dt)
+{
+    if (!dt.isValid())
+        return QString();
+
+    // Qt::ISODate usa un fast-path interno senza parsare stringhe di formato
+    QString s = dt.toString(Qt::ISODate);
+    if (s.size() >= 11 && s.at(10) == QLatin1Char('T'))
+        s[10] = QLatin1Char(' '); // Mutazione in-place (nessuna copia/allocazione)
+    return s;
+}
+
 static QString formatFileSize(qint64 bytes)
 {
     if (bytes <= 0)
@@ -92,6 +104,121 @@ int SearchResultsModel::columnCount(const QModelIndex &parent) const
     return ColumnIndex::ColumnCount;
 }
 
+QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_items.size())
+        return QVariant();
+
+    const FileItem &item = m_items.at(index.row());
+
+    switch (role)
+    {
+    // -------------------------------------------------------------------
+    // 1. TESTO DA MOSTRARE NELLA VISTA (più frequente)
+    // -------------------------------------------------------------------
+    case Qt::DisplayRole:
+        switch (index.column())
+        {
+        case ColumnIndex::Name:      return item.name;
+        case ColumnIndex::Path:      return item.path;
+        case ColumnIndex::Type:      return item.type;
+        case ColumnIndex::Extension: return item.extension;
+        case ColumnIndex::Size:      return formatFileSize(item.size);
+        case ColumnIndex::Modified:  return formatDateTimeFast(item.modified);
+        case ColumnIndex::Created:   return formatDateTimeFast(item.created);
+        default:                     return QVariant();
+        }
+
+    // -------------------------------------------------------------------
+    // 2. GESTIONE ICONE
+    // -------------------------------------------------------------------
+    case Qt::DecorationRole:
+    {
+        if (index.column() != ColumnIndex::Name)
+            return QVariant();
+
+        const bool isDirectory = item.isDirectory;
+
+        // Zero allocazioni heap: usa QStringLiteral o copia ref-counted di item.extension (già lowercase)
+        const QString cacheKey = isDirectory
+                                     ? QStringLiteral("__dir__")
+                                     : (item.extension.isEmpty()
+                                            ? QStringLiteral("__file_no_ext__")
+                                            : item.extension);
+
+        // Singolo lookup nella hash table
+        if (auto it = m_iconCache.constFind(cacheKey); it != m_iconCache.constEnd())
+            return *it;
+
+        QIcon icon;
+        if (isDirectory)
+        {
+            icon = QIcon::fromTheme(QStringLiteral("folder"));
+        }
+        else
+        {
+            static const QMimeDatabase mimeDb;
+            // MatchExtension guarda solo l'estensione del nome: non serve QDir/fullPath
+            const QMimeType mime = mimeDb.mimeTypeForFile(item.name, QMimeDatabase::MatchExtension);
+            if (mime.isValid())
+                icon = QIcon::fromTheme(mime.iconName());
+        }
+
+        if (icon.isNull())
+        {
+            static QFileIconProvider iconProvider;
+            icon = iconProvider.icon(isDirectory ? QFileIconProvider::Folder : QFileIconProvider::File);
+        }
+
+        return *m_iconCache.insert(cacheKey, icon);
+    }
+
+    // -------------------------------------------------------------------
+    // 3. ALLINEAMENTO DEL TESTO
+    // -------------------------------------------------------------------
+    case Qt::TextAlignmentRole:
+    {
+        static const QVariant alignRight(static_cast<int>(Qt::AlignRight | Qt::AlignVCenter));
+        static const QVariant alignLeft(static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter));
+        return (index.column() == ColumnIndex::Size) ? alignRight : alignLeft;
+    }
+
+    // -------------------------------------------------------------------
+    // 4. DATI GREZZI PER ORDINAMENTO / DELEGATE
+    // -------------------------------------------------------------------
+    case Qt::UserRole:
+    case Qt::EditRole:
+        switch (index.column())
+        {
+        case ColumnIndex::Name:     return item.name;
+        case ColumnIndex::Path:     return item.path;
+        case ColumnIndex::Size:     return static_cast<qint64>(item.size);
+        case ColumnIndex::Modified: return item.modified;
+        case ColumnIndex::Created:  return item.created;
+        default:                    return QVariant();
+        }
+
+    // -------------------------------------------------------------------
+    // 5. RUOLI CUSTOM
+    // -------------------------------------------------------------------
+    case FullPathRole:
+        if (item.path.endsWith(QLatin1Char('/')))
+            return item.path + item.name;
+        return item.path + QLatin1Char('/') + item.name;
+
+    case RawSizeRole:
+        if (index.column() == ColumnIndex::Size)
+            return static_cast<qint64>(item.size);
+        return QVariant();
+
+    case IsDirectoryRole:
+        return item.isDirectory;
+
+    default:
+        return QVariant();
+    }
+}
+/*
 QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_items.size())
@@ -226,7 +353,7 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
     }
     return QVariant();
 }
-
+*/
 void SearchResultsModel::clearCache()
 {
     m_iconCache.clear();

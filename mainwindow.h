@@ -67,6 +67,7 @@ private slots:
     void on_actionAbout_QLocate_triggered();
     void on_actionSettings_triggered();
 private:
+    QHash<QString, QString> m_typeCache;
     QHeaderView *m_header;
     QLabel *m_dbStatusLabel;
     QProgressBar *m_dbProgressBar;
@@ -121,7 +122,7 @@ private:
     void installHistoryContextMenu(QComboBox *combo, const QString &historyKey);
 private slots:
     void onHeaderContextMenu(const QPoint &pos);
-void onAutoResizeAllColumns();
+    void onAutoResizeAllColumns();
     void onSystemdPropertiesChanged(const QString &interfaceName,
         const QVariantMap &changedProperties,
         const QStringList &invalidatedProperties);
