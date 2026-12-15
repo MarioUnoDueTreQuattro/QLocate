@@ -284,10 +284,10 @@ void MainWindow::onSearchRequested()
     updateExportActions();
 }
 
-
-void MainWindow::onResultFound(const QString &filePath)
+// cleanPath because cleaned by worker
+void MainWindow::onResultFound(const QString &cleanPath)
 {
-    const QString cleanPath = filePath.trimmed();
+    //const QString cleanPath = filePath.trimmed();
     const QFileInfo fileInfo(cleanPath);
     if (!fileInfo.exists())
     {
@@ -299,11 +299,13 @@ void MainWindow::onResultFound(const QString &filePath)
     item.path = fileInfo.absolutePath();
     item.size = fileInfo.size();
     item.modified = fileInfo.lastModified();
-    item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
+    const QDateTime birth = fileInfo.birthTime();
+    item.created = birth.isValid() ? birth : fileInfo.metadataChangeTime();
+    // item.created = fileInfo.birthTime().isValid() ? fileInfo.birthTime() : fileInfo.metadataChangeTime();
     item.extension = fileInfo.suffix().toLower();
     if (fileInfo.isDir())
     {
-        item.type = "Directory";
+        item.type = QStringLiteral("Directory");
         item.isDirectory = true;
     }
     else
@@ -320,7 +322,7 @@ void MainWindow::onResultFound(const QString &filePath)
         }
         else
         {
-            item.type = "File";
+            item.type = QStringLiteral("File");
         }
     }
     // ACUMULA il risultato invece di fare l'inserimento diretto nel modello

@@ -85,7 +85,7 @@ bool LocateRunner::isRunning() const
 {
     return m_process->state() != QProcess::NotRunning;
 }
-
+/*
 void LocateRunner::onReadyReadStandardOutput()
 {
     // Read available raw bytes from process stdout into buffer
@@ -103,6 +103,33 @@ void LocateRunner::onReadyReadStandardOutput()
             m_resultCount++;
             emit resultFound(path);
         }
+    }
+}
+*/
+void LocateRunner::onReadyReadStandardOutput()
+{
+    m_buffer.append(m_process->readAllStandardOutput());
+    int start = 0;
+    int lineEndIndex = -1;
+    while ((lineEndIndex = m_buffer.indexOf('\n', start)) != -1)
+    {
+        const int len = lineEndIndex - start;
+        // Decodifica direttamente dalla slice del buffer senza allocare un QByteArray temporaneo
+        const QString path = QString::fromUtf8(m_buffer.constData() + start, len).trimmed();
+        start = lineEndIndex + 1;
+        if (!path.isEmpty() && passesPathFilter(path))
+        {
+            m_resultCount++;
+            emit resultFound(path);
+        }
+    }
+    // Pulisci il buffer UNA SOLA VOLTA fuori dal ciclo
+    if (start > 0)
+    {
+        if (start >= m_buffer.size())
+            m_buffer.clear(); // O(1), nessuna copia
+        else
+            m_buffer.remove(0, start); // Sposta solo l'ultima riga incompleta
     }
 }
 

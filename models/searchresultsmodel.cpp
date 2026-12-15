@@ -10,7 +10,39 @@
 #include <QMimeData>
 #include <QSet>
 #include "columnindex.h"
-// Funzione helper per formattare la dimensione in formato leggibile (KB, MB, GB)
+
+static QString formatFileSize(qint64 bytes)
+{
+    if (bytes <= 0)
+        return QStringLiteral("0 B");
+
+    static constexpr qint64 KB = 1024;
+    static constexpr qint64 MB = KB * 1024;
+    static constexpr qint64 GB = MB * 1024;
+    static constexpr qint64 TB = GB * 1024;
+
+    if (bytes < KB)
+        return QString::number(bytes) + QStringLiteral(" B");
+
+    double value;
+    QString unit; // QStringLiteral condivide i dati statici senza allocare nello heap
+    if (bytes < MB) {
+        value = static_cast<double>(bytes) / KB;
+        unit = QStringLiteral(" KB");
+    } else if (bytes < GB) {
+        value = static_cast<double>(bytes) / MB;
+        unit = QStringLiteral(" MB");
+    } else if (bytes < TB) {
+        value = static_cast<double>(bytes) / GB;
+        unit = QStringLiteral(" GB");
+    } else {
+        value = static_cast<double>(bytes) / TB;
+        unit = QStringLiteral(" TB");
+    }
+
+    return QString::number(value, 'f', 2) + unit;
+}
+/*
 static QString formatFileSize(qint64 bytes)
 {
     if (bytes <= 0)
@@ -40,7 +72,7 @@ static QString formatFileSize(qint64 bytes)
     }
     return QString::number(bytesD / TB, 'f', 2) + QStringLiteral(" TB");
 }
-
+*/
 SearchResultsModel::SearchResultsModel(QObject *parent)
     : QAbstractTableModel(parent)
 {
@@ -103,7 +135,7 @@ QVariant SearchResultsModel::data(const QModelIndex &index, int role) const
             else
             {
                 const QString fullPath = QDir(item.path).filePath(item.name);
-                QMimeDatabase mimeDb;
+                static const QMimeDatabase mimeDb;
                 QMimeType mime = mimeDb.mimeTypeForFile(fullPath, QMimeDatabase::MatchExtension);
                 if (mime.isValid())
                 {
