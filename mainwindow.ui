@@ -48,7 +48,7 @@
                 </size>
                </property>
                <property name="toolTip">
-                <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search terms, one or more terms, examples:&lt;/p&gt;&lt;p&gt;- &amp;quot;bashrc&amp;quot;&lt;/p&gt;&lt;p&gt;- &amp;quot;.txt project report&amp;quot;&lt;/p&gt;&lt;p&gt;- &amp;quot;.wav kick&amp;quot;&lt;/p&gt;&lt;p&gt;Search terms are space-separated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search terms, one or more terms.&lt;/p&gt;&lt;p&gt;Examples:&lt;br&gt;- &amp;quot;bashrc&amp;quot;&lt;br&gt;- &amp;quot;.txt project report&amp;quot;&lt;br&gt;- &amp;quot;.wav kick&amp;quot;&lt;/p&gt;&lt;p&gt;Search terms are space-separated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                </property>
                <property name="editable">
                 <bool>true</bool>
@@ -192,7 +192,7 @@
               </size>
              </property>
              <property name="toolTip">
-              <string>First level filter, filter or exclude (invert filter)</string>
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;First level filter, filter results received by locate&lt;br&gt;or exclude if &amp;quot;Exclude&amp;quot; checkbox is checked (invert filter)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
              </property>
              <property name="editable">
               <bool>true</bool>
@@ -590,6 +590,9 @@
    </property>
    <property name="statusTip">
     <string>Open settings dialog</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+,</string>
    </property>
   </action>
   <action name="actionCopy_to_clipboard">
