@@ -60,6 +60,9 @@
              </item>
              <item>
               <widget class="QPushButton" name="btnSaveSearch">
+               <property name="toolTip">
+                <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Save in history.&lt;/p&gt;&lt;p&gt;Right click the combo box (context menu) to manage history&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+               </property>
                <property name="text">
                 <string/>
                </property>
@@ -201,6 +204,9 @@
            </item>
            <item>
             <widget class="QPushButton" name="btnSaveGrep">
+             <property name="toolTip">
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Save in history.&lt;/p&gt;&lt;p&gt;Right click the combo box (context menu) to manage history&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             </property>
              <property name="text">
               <string/>
              </property>
@@ -337,6 +343,9 @@
            </item>
            <item>
             <widget class="QPushButton" name="btnSaveFilter">
+             <property name="toolTip">
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Save in history.&lt;/p&gt;&lt;p&gt;Right click the combo box (context menu) to manage history&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             </property>
              <property name="text">
               <string/>
              </property>

@@ -957,7 +957,68 @@ void MainWindow::on_actionAbout_Qt_triggered()
     qApp->aboutQt();
 }
 
+void MainWindow::on_actionUpdate_database_triggered()
+{
+    // Disable the action while running to avoid double clicks
+    ui->actionUpdate_database->setEnabled(false);
+    //ui->statusbar->showMessage(tr("Updating database..."));
+    m_updateProcess = new QProcess(this);
+    connect(m_updateProcess, &QProcess::finished,
+        this, &MainWindow::onUpdateDatabaseFinished);
+    connect(m_updateProcess, &QProcess::errorOccurred,
+        this, &MainWindow::onUpdateDatabaseError);
+    const QStringList arguments =
+    {
+        QStringLiteral("systemctl"),
+        QStringLiteral("start"),
+        QStringLiteral("plocate-updatedb.service")
+    };
+    m_updateProcess->start(QStringLiteral("pkexec"), arguments);
+}
 
+void MainWindow::onUpdateDatabaseFinished(int exitCode, QProcess::ExitStatus exitStatus)
+{
+    if (exitStatus == QProcess::NormalExit && exitCode == 0)
+    {
+        ui->statusbar->showMessage(tr("Database updated successfully."));
+    }
+    else if (exitStatus == QProcess::NormalExit && exitCode == 126)
+    {
+        // pkexec: the user dismissed the authentication dialog
+        ui->statusbar->showMessage(tr("Database update canceled."));
+    }
+    else
+    {
+        // Includes 127: not authorized, or authorization could not be obtained
+        qWarning() << "Failed to update database. Exit code:" << exitCode
+            << "Exit status:" << exitStatus;
+        ui->statusbar->showMessage(tr("Failed to update database."));
+    }
+    cleanupUpdateProcess();
+}
+
+void MainWindow::onUpdateDatabaseError(QProcess::ProcessError error)
+{
+    qCritical() << "QProcess error occurred:" << error;
+    // Other errors (e.g. Crashed) are followed by finished(), handled there
+    if (error != QProcess::FailedToStart)
+        return;
+    const QString details = m_updateProcess->errorString();
+    cleanupUpdateProcess();
+    ui->statusbar->showMessage(tr("Error starting update process."), 30000);
+    QMessageBox::critical(this, tr("Update database"),
+        tr("Unable to start 'pkexec'. Please ensure 'polkit' "
+            "is installed and configured.\n\nDetails: %1").arg(details));
+}
+
+void MainWindow::cleanupUpdateProcess()
+{
+    m_updateProcess->deleteLater();
+    m_updateProcess = nullptr;
+    ui->actionUpdate_database->setEnabled(true);
+}
+
+/*
 void MainWindow::on_actionUpdate_database_triggered()
 {
     auto *process = new QProcess(this);
@@ -1005,6 +1066,7 @@ void MainWindow::on_actionUpdate_database_triggered()
     process->start(program, arguments);
     //ui->statusbar->showMessage(tr("Updating database..."));
 }
+*/
 
 void MainWindow::checkBoxOnlyBasenameChanged()
 {
@@ -1429,6 +1491,43 @@ void MainWindow::setupSystemdMonitor()
     const QString serviceName = "org.freedesktop.systemd1";
     const QString propsInterface = "org.freedesktop.DBus.Properties";
     QDBusConnection systemBus = QDBusConnection::systemBus();
+    // systemd emits unit signals only if at least one client has subscribed
+    QDBusInterface managerIface(serviceName,
+        "/org/freedesktop/systemd1",
+        "org.freedesktop.systemd1.Manager",
+        systemBus);
+    managerIface.call("Subscribe");
+    // Listen for state changes before reading the current state, so none is missed
+    systemBus.connect(serviceName,
+        unitPath,
+        propsInterface,
+        "PropertiesChanged",
+        this,
+        SLOT(onSystemdPropertiesChanged(QString, QVariantMap, QStringList)));
+    // Read the last update time
+    fetchLastDbUpdateFromSystemd();
+    // Check whether the service is already running
+    bool isRunning = false;
+    QDBusInterface unitIface(serviceName, unitPath, propsInterface, systemBus);
+    if (unitIface.isValid())
+    {
+        QDBusReply<QVariant> reply = unitIface.call("Get", "org.freedesktop.systemd1.Unit", "ActiveState");
+        if (reply.isValid())
+        {
+            const QString state = reply.value().toString();
+            isRunning = (state == "activating" || state == "active");
+        }
+    }
+    // Always call it, so the status label is filled at startup too
+    setUpdatingState(isRunning);
+}
+/*
+void MainWindow::setupSystemdMonitor()
+{
+    const QString unitPath = "/org/freedesktop/systemd1/unit/plocate_2dupdatedb_2eservice";
+    const QString serviceName = "org.freedesktop.systemd1";
+    const QString propsInterface = "org.freedesktop.DBus.Properties";
+    QDBusConnection systemBus = QDBusConnection::systemBus();
     // Legge l'ultimo aggiornamento e verifica se è già in esecuzione
     fetchLastDbUpdateFromSystemd();
     QDBusInterface iface(serviceName, unitPath, propsInterface, systemBus);
@@ -1448,7 +1547,7 @@ void MainWindow::setupSystemdMonitor()
         this,
         SLOT(onSystemdPropertiesChanged(QString, QVariantMap, QStringList)));
 }
-
+*/
 void MainWindow::setUpdatingState(bool isUpdating)
 {
     ui->actionUpdate_database->setEnabled(!isUpdating);

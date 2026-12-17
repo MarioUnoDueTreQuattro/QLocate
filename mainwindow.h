@@ -11,6 +11,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QMainWindow>
+#include <QProcess>
 #include <QProgressBar>
 #include <QSettings>
 #include <QTimer>
@@ -65,10 +66,14 @@ private slots:
     void on_actionExit_triggered();
     void on_actionAbout_Qt_triggered();
     void on_actionUpdate_database_triggered();
+    void onUpdateDatabaseFinished(int exitCode, QProcess::ExitStatus exitStatus);
+    void onUpdateDatabaseError(QProcess::ProcessError error);
     void checkBoxOnlyBasenameChanged();
     void on_actionAbout_QLocate_triggered();
     void on_actionSettings_triggered();
 private:
+    void cleanupUpdateProcess();
+    QProcess *m_updateProcess = nullptr;
     ToolTipBlocker *m_toolTipBlocker = nullptr;
     QHash<QString, QString> m_typeCache;
     QHeaderView *m_header;
