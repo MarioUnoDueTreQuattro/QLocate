@@ -46,7 +46,8 @@ void SettingsDialog::setupDialog()
     ui->spinBoxHistoryLimit->setValue(settingsMgr->value("maxHistorySize", 50).toInt());
     ui->spinBoxFlushIntervalMillisecs->setValue(settingsMgr->value("flushIntervalMillisecs", 1000).toInt());
     ui->spinBoxBatchSizeThreshold->setValue(settingsMgr->value("batchSizeThreshold", 2000).toInt());
-
+    const bool showToolTips = settingsMgr->value("showToolTips", true).toBool();
+    ui->checkTooltips->setChecked(showToolTips);
 }
 
 void SettingsDialog::saveSettings()
@@ -60,6 +61,7 @@ void SettingsDialog::saveSettings()
     settingsMgr->setValue(QStringLiteral("maxHistorySize"),ui->spinBoxHistoryLimit->value());
     settingsMgr->setValue(QStringLiteral("flushIntervalMillisecs"),ui->spinBoxFlushIntervalMillisecs->value());
     settingsMgr->setValue(QStringLiteral("batchSizeThreshold"),ui->spinBoxBatchSizeThreshold->value());
+    settingsMgr->setValue("showToolTips", ui->checkTooltips->isChecked());
     settingsMgr->sync();
 }
 

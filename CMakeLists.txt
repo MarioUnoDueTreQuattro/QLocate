@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(QLocate LANGUAGES CXX)
-set(APP_VERSION "1.0.9")
+set(APP_VERSION "1.0.10")
 configure_file(version.h.in version.h @ONLY)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 # include_directories(${CMAKE_CURRENT_BINARY_DIR})
@@ -31,6 +31,7 @@ qt_add_executable(QLocate
     dialogs/historyeditordialog.h dialogs/historyeditordialog.cpp dialogs/historyeditordialog.ui
     widgets/combohistoryfilter.h
     widgets/autowidthcombobox.h widgets/autowidthcombobox.cpp
+    core/ToolTipBlocker.h
 )
 target_include_directories(QLocate PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/widgets

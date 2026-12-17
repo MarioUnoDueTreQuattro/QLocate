@@ -47,6 +47,9 @@
                  <height>16777215</height>
                 </size>
                </property>
+               <property name="toolTip">
+                <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search terms, one or more terms, examples:&lt;/p&gt;&lt;p&gt;- &amp;quot;bashrc&amp;quot;&lt;/p&gt;&lt;p&gt;- &amp;quot;.txt project report&amp;quot;&lt;/p&gt;&lt;p&gt;- &amp;quot;.wav kick&amp;quot;&lt;/p&gt;&lt;p&gt;Search terms are space-separated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+               </property>
                <property name="editable">
                 <bool>true</bool>
                </property>
@@ -86,6 +89,9 @@
              </item>
              <item>
               <widget class="QCheckBox" name="checkBoxOnlyBasename">
+               <property name="toolTip">
+                <string>Latest part of full path, basename can be a file or a folder</string>
+               </property>
                <property name="text">
                 <string>Only base name</string>
                </property>
@@ -182,6 +188,9 @@
                <height>16777215</height>
               </size>
              </property>
+             <property name="toolTip">
+              <string>First level filter, filter or exclude (invert filter)</string>
+             </property>
              <property name="editable">
               <bool>true</bool>
              </property>
@@ -221,6 +230,9 @@
            </item>
            <item>
             <widget class="QCheckBox" name="checkInvertPathFilter">
+             <property name="toolTip">
+              <string>Invert first level filter</string>
+             </property>
              <property name="text">
               <string>Exclude</string>
              </property>
@@ -311,6 +323,9 @@
                <width>160</width>
                <height>16777215</height>
               </size>
+             </property>
+             <property name="toolTip">
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Filter results of search (does not search), not case sensitive&lt;/p&gt;&lt;p&gt;If both checkboxes (&amp;quot;Filename&amp;quot; and &amp;quot;Path&amp;quot;) are unchecked filter is disabled&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
              </property>
              <property name="editable">
               <bool>true</bool>
@@ -480,6 +495,8 @@
      <bool>false</bool>
     </property>
     <addaction name="actionAbout_Qt"/>
+    <addaction name="actionToolTips"/>
+    <addaction name="separator"/>
     <addaction name="actionAbout_QLocate"/>
    </widget>
    <widget class="QMenu" name="menuEdit">
@@ -511,6 +528,9 @@
    </property>
    <property name="statusTip">
     <string>Exit QLocate</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Q</string>
    </property>
   </action>
   <action name="actionUpdate_database">
@@ -626,6 +646,9 @@
    <property name="statusTip">
     <string>Select all results</string>
    </property>
+   <property name="shortcut">
+    <string>Ctrl+A</string>
+   </property>
   </action>
   <action name="actionSelect_none">
    <property name="text">
@@ -633,6 +656,9 @@
    </property>
    <property name="statusTip">
     <string>Select none (Deselect all)</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+Shift+A</string>
    </property>
   </action>
   <action name="actionInitialize">
@@ -644,6 +670,20 @@
    </property>
    <property name="statusTip">
     <string>Initialize to default</string>
+   </property>
+  </action>
+  <action name="actionToolTips">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset theme="info"/>
+   </property>
+   <property name="text">
+    <string>Enable tooltips</string>
+   </property>
+   <property name="statusTip">
+    <string>Enable or disable tooltips, tooltips are always shown in the results table if text is elided (longer than cell width)</string>
    </property>
   </action>
  </widget>

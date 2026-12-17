@@ -200,6 +200,16 @@
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_3">
        <item>
+        <widget class="QCheckBox" name="checkTooltips">
+         <property name="toolTip">
+          <string>Enable or disable tooltips, tooltips are always shown in the results table if text is elided (longer than cell width)</string>
+         </property>
+         <property name="text">
+          <string>Enable tooltips </string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QCheckBox" name="checkForceDolphin">
          <property name="enabled">
           <bool>true</bool>

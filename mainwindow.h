@@ -35,6 +35,8 @@ enum SearchMode
 class SearchResultsModel;
 class FileItemDelegate;
 class LocateRunner;
+class ToolTipBlocker;
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -67,6 +69,7 @@ private slots:
     void on_actionAbout_QLocate_triggered();
     void on_actionSettings_triggered();
 private:
+    ToolTipBlocker *m_toolTipBlocker = nullptr;
     QHash<QString, QString> m_typeCache;
     QHeaderView *m_header;
     QLabel *m_dbStatusLabel;
@@ -121,6 +124,7 @@ private:
     void rememberExportDirectory(const QString &filePath);
     void installHistoryContextMenu(QComboBox *combo, const QString &historyKey);
 private slots:
+    void onToolTipsToggled(bool enabled);
     void onHeaderContextMenu(const QPoint &pos);
     void onAutoResizeAllColumns();
     void onSystemdPropertiesChanged(const QString &interfaceName,

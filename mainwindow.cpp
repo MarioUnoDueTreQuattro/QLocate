@@ -11,6 +11,7 @@
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
 #include "settings_dialog.h"
+#include "ToolTipBlocker.h"
 #include <KFileItem>
 #include <KFileItemListProperties>
 #include <KJob>
@@ -69,6 +70,14 @@ MainWindow::MainWindow(QWidget *parent)
 {
     settings = new QSettings(this);
     ui->setupUi(this);
+    m_toolTipBlocker = new ToolTipBlocker(this);
+    m_toolTipBlocker->addExcludedWidget(ui->resultsTableView->viewport());
+    qApp->installEventFilter(m_toolTipBlocker);
+    const bool showToolTips = settings->value("showToolTips", true).toBool();
+    ui->actionToolTips->setChecked(showToolTips);
+    m_toolTipBlocker->setToolTipsEnabled(showToolTips);
+    // Connected after setChecked(), so startup does not rewrite the setting
+    connect(ui->actionToolTips, &QAction::toggled, this, &MainWindow::onToolTipsToggled);
     // Timer per aggiornare il testo relativo ("X min fa") ogni minuto
     m_dbAgeTimer = new QTimer(this);
     m_dbAgeTimer->setInterval(60000);
@@ -1160,6 +1169,9 @@ void MainWindow::settingsDialogAccepted()
     m_flushIntervalMillisecs = settings->value("flushIntervalMillisecs", 1000).toInt();
     m_flushTimer->setInterval(m_flushIntervalMillisecs);
     m_batchSizeThreshold = settings->value("batchSizeThreshold", 2000).toInt();
+    const bool showToolTips = settings->value("showToolTips", true).toBool();
+    ui->actionToolTips->setChecked(showToolTips);
+    m_toolTipBlocker->setToolTipsEnabled(showToolTips);
 }
 
 QString MainWindow::buildCsvText(QChar separator) const
@@ -1304,6 +1316,12 @@ void MainWindow::installHistoryContextMenu(QComboBox *combo, const QString &hist
         editHistory(combo, historyKey);
     };
     combo->installEventFilter(new ComboHistoryFilter(combo, std::move(cb), this));
+}
+
+void MainWindow::onToolTipsToggled(bool enabled)
+{
+    m_toolTipBlocker->setToolTipsEnabled(enabled);
+    settings->setValue("showToolTips", enabled);
 }
 
 void MainWindow::editHistory(QComboBox *combo, const QString &historyKey)
