@@ -948,7 +948,8 @@ void MainWindow::onActionShowInFileManagerTriggered()
 
 void MainWindow::on_actionExit_triggered()
 {
-    qApp->exit();
+    close();
+    //qApp->exit();
 }
 
 
