@@ -37,6 +37,8 @@ class SearchResultsModel;
 class FileItemDelegate;
 class LocateRunner;
 class ToolTipBlocker;
+class FileMetadataWorker;
+class QThread;
 
 class MainWindow : public QMainWindow
 {
@@ -51,7 +53,7 @@ protected:
 
 private slots:
     // Slot collegato al segnale 'resultFound' del tuo motore di ricerca
-    void onSearchResultFound(const FileItem &item);
+    //void onSearchResultFound(const FileItem &item);
     // Slot chiamato dal timer per scaricare il buffer nel modello
     void flushPendingResults();
     // Slot chiamato quando la ricerca finisce
@@ -59,10 +61,10 @@ private slots:
     // Slot legate all'interfaccia utente
     void onSearchRequested();
     // Slot legate ai segnali di LocateRunner
-    void onResultFound(const QString &filePath);
-    void onSearchFinished(int totalResults, qint64 elapsedTimeMs);
+    //void onResultFound(const QString &filePath);
+    //void onSearchFinished(int totalResults, qint64 elapsedTimeMs);
     void onErrorOccurred(const QString &errorMessage);
-    void onSearchStateChanged(bool isRunning);
+    //void onSearchStateChanged(bool isRunning);
     void on_actionExit_triggered();
     void on_actionAbout_Qt_triggered();
     void on_actionUpdate_database_triggered();
@@ -72,10 +74,19 @@ private slots:
     void on_actionAbout_QLocate_triggered();
     void on_actionSettings_triggered();
 private:
+    void setupWorker();
+    void setSearchingUi(bool searching);
+    void endSearch();
+    void abortSearch();
+    int m_savedSortColumn{-1};
+    Qt::SortOrder m_savedSortOrder{Qt::AscendingOrder};
+    QThread *m_workerThread{nullptr};
+    FileMetadataWorker *m_metadataWorker{nullptr};
+    quint64 m_currentSearchId{0};
     void cleanupUpdateProcess();
     QProcess *m_updateProcess = nullptr;
     ToolTipBlocker *m_toolTipBlocker = nullptr;
-    QHash<QString, QString> m_typeCache;
+    //QHash<QString, QString> m_typeCache;
     QHeaderView *m_header;
     QLabel *m_dbStatusLabel;
     QProgressBar *m_dbProgressBar;
@@ -129,6 +140,9 @@ private:
     void rememberExportDirectory(const QString &filePath);
     void installHistoryContextMenu(QComboBox *combo, const QString &historyKey);
 private slots:
+    void onBatchReady(quint64 searchId, const QVector<FileItem> &items);
+    void onWorkerSearchFinished(quint64 searchId, int totalResults);
+    void stopSearch();
     void onToolTipsToggled(bool enabled);
     void onHeaderContextMenu(const QPoint &pos);
     void onAutoResizeAllColumns();

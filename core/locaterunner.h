@@ -25,7 +25,8 @@ public:
      * @param pattern Il testo da cercare (es. "*.cpp" o "documento").
      * @param ignoreCase Se true, aggiunge il flag -i a plocate.
      */
-    void startSearch(const QString &pattern, bool ignoreCase = true, bool basenameOnly = false);
+    void startSearch(quint64 searchId, const QString &pattern,
+        bool ignoreCase = true, bool basenameOnly = false);
 
     /**
      * @brief Annulla la ricerca in corso, se presente.
@@ -43,30 +44,35 @@ public:
     }
 signals:
     /// Emesso ogni volta che viene estratto un nuovo percorso completo.
-    void resultFound(const QString &filePath);
+    //void resultFound(const QString &filePath);
 
     /// Emesso quando la ricerca è completata con successo.
-    void searchFinished(int totalResults, qint64 elapsedTimeMs);
+    //void searchFinished(int totalResults, qint64 elapsedTimeMs);
 
     /// Emesso in caso di errori durante l'esecuzione del processo.
     void errorOccurred(const QString &errorMessage);
 
     /// Emesso quando lo stato del processo cambia (es. da fermo a in esecuzione).
-    void stateChanged(bool isRunning);
-
+    //void stateChanged(bool isRunning);
+    void resultsReady(quint64 searchId, const QStringList &paths);
+    void outputFinished(quint64 searchId);
 private slots:
     void onReadyReadStandardOutput();
     void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
     void onProcessError(QProcess::ProcessError error);
 
 private:
+    void appendPath(const QString &path, QStringList &batch);
     QProcess *m_process{nullptr};
     QByteArray m_buffer;         // Buffer per gestire righe parziali
-    QElapsedTimer m_timer;       // Per misurare i millisecondi impiegati
-    int m_resultCount{0};        // Contatore dei risultati
+    //QElapsedTimer m_timer;       // Per misurare i millisecondi impiegati
+    //int m_resultCount{0};        // Contatore dei risultati
     QString m_filterPattern;
     bool m_invertMatch{false};
     bool passesPathFilter(const QString &path) const;
+
+    bool m_cancelled{false};
+    quint64 m_searchId{0};
 };
 
 #endif // LOCATERUNNER_H

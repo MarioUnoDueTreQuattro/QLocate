@@ -1,17 +1,18 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include "ToolTipBlocker.h"
 #include "about.h"
 #include "columnindex.h"
 #include "combohistoryfilter.h"
 #include "csvexporter.h"
 #include "fileitemdelegate.h"
+#include "filemetadataworker.h"
 #include "historyeditordialog.h"
 #include "locaterunner.h"
 #include "searchproxymodel.h"
 #include "searchresultsmodel.h"
 #include "settings_dialog.h"
-#include "ToolTipBlocker.h"
 #include <KFileItem>
 #include <KFileItemListProperties>
 #include <KJob>
@@ -40,6 +41,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTransform>
 #include <QUrl>
 #include <algorithm>
@@ -90,6 +92,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupSystemdMonitor();
     onFilterColumnsChanged();
     setupTableView();
+    setupWorker();
     setupConnections();
     m_flushTimer = new QTimer(this);
     m_flushTimer->setInterval(m_flushIntervalMillisecs);
@@ -103,7 +106,29 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    m_metadataWorker->setActiveSearchId(0);
+    m_locateRunner->cancelSearch();
+    m_workerThread->quit();
+    m_workerThread->wait();
     delete ui;
+}
+
+void MainWindow::setupWorker()
+{
+    m_workerThread = new QThread(this);
+    m_metadataWorker = new FileMetadataWorker(); // no parent: it will be moved
+    m_metadataWorker->moveToThread(m_workerThread);
+    connect(m_workerThread, &QThread::finished,
+        m_metadataWorker, &QObject::deleteLater);
+    connect(m_locateRunner, &LocateRunner::resultsReady,
+        m_metadataWorker, &FileMetadataWorker::processBatch);
+    connect(m_locateRunner, &LocateRunner::outputFinished,
+        m_metadataWorker, &FileMetadataWorker::finishSearch);
+    connect(m_metadataWorker, &FileMetadataWorker::batchReady,
+        this, &MainWindow::onBatchReady);
+    connect(m_metadataWorker, &FileMetadataWorker::searchFinished,
+        this, &MainWindow::onWorkerSearchFinished);
+    m_workerThread->start();
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -154,15 +179,16 @@ void MainWindow::setupConnections()
     connect(m_modeGroup, &QButtonGroup::idClicked, this, [this](int id)
     { m_proxyModel->setResultType(static_cast<SearchResultsModel::ResultType>(id)); });
     connect(ui->btnSearch, &QPushButton::clicked, this, &MainWindow::onSearchRequested);
-    connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
+    // connect(ui->btnStop, &QPushButton::clicked, m_locateRunner, &LocateRunner::cancelSearch);
+    connect(ui->btnStop, &QPushButton::clicked, this, &MainWindow::stopSearch);
     connect(ui->comboSearch->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     // connect(ui->comboSearch, &QComboBox::activated, this, &MainWindow::onSearchRequested);
     connect(ui->comboGrepFilter->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::onSearchRequested);
     // Segnali emessi da LocateRunner
-    connect(m_locateRunner, &LocateRunner::resultFound, this, &MainWindow::onResultFound);
-    connect(m_locateRunner, &LocateRunner::searchFinished, this, &MainWindow::onSearchFinished);
+    // connect(m_locateRunner, &LocateRunner::resultFound, this, &MainWindow::onResultFound);
+    // connect(m_locateRunner, &LocateRunner::searchFinished, this, &MainWindow::onSearchFinished);
     connect(m_locateRunner, &LocateRunner::errorOccurred, this, &MainWindow::onErrorOccurred);
-    connect(m_locateRunner, &LocateRunner::stateChanged, this, &MainWindow::onSearchStateChanged);
+    // connect(m_locateRunner, &LocateRunner::stateChanged, this, &MainWindow::onSearchStateChanged);
     connect(ui->resultsTableView, &QTableView::customContextMenuRequested, this, &MainWindow::onTableViewContextMenuRequested);
     ui->statusbar->showMessage(tr("Ready"));
     connect(ui->checkBoxOnlyBasename, &QCheckBox::checkStateChanged, this, &MainWindow::checkBoxOnlyBasenameChanged);
@@ -268,31 +294,96 @@ void MainWindow::clearGrepText()
 
 void MainWindow::onSearchRequested()
 {
-    if (ui->comboSearch->currentText().isEmpty())
-    {
+    const QString searchText = ui->comboSearch->currentText().trimmed();
+    if (searchText.isEmpty())
         return;
-    }
-    // 1. Pulizia precedente
+    // New id first: queued batches of the old search become stale
+    m_metadataWorker->setActiveSearchId(++m_currentSearchId);
     m_flushTimer->stop();
     m_pendingResults.clear();
     m_resultsModel->clear();
+    // Salva l'eventuale ordinamento attivo e disattivalo sul proxy durante la ricerca
+    if (m_proxyModel->sortColumn() >= 0)
+    {
+        m_savedSortColumn = m_proxyModel->sortColumn();
+        m_savedSortOrder = m_proxyModel->sortOrder();
+    }
+    m_proxyModel->sort(-1); // Da ora le righe vengono solo accodate in fondo
+    ui->resultsTableView->horizontalHeader()->setSectionsClickable(false);
     m_lastTotalResults = 0;
     m_lastElapsedTimeMs = 0;
-    // 2. Disabilita temporaneamente il sorting dinamico sul Proxy Model!
-    // VITALISSIMO per le prestazioni durante la ricerca: se il Proxy ordina ogni volta
-    // che aggiungi righe, la CPU va al 100%.
-    // m_proxyModel->setDynamicSortFilter(false);
-    // 3. Avvia il timer di flush
+    m_proxyModel->setDynamicSortFilter(false); // sort once, at the end
     m_searchTimer.start();
     m_flushTimer->start();
-    m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText().trimmed(), ui->checkInvertPathFilter->isChecked());
-    // Avvia la ricerca plocate
-    QString sSearchText = ui->comboSearch->currentText().trimmed();
-    this->setWindowTitle("QLocate - " + sSearchText);
-    m_locateRunner->startSearch(sSearchText, !ui->checkBoxCase->isChecked(), ui->checkBoxOnlyBasename->isChecked());
+    setSearchingUi(true);
+    setWindowTitle("QLocate - " + searchText);
+    ui->statusbar->showMessage(tr("Searching..."));
+    m_locateRunner->setPathFilter(ui->comboGrepFilter->currentText().trimmed(),
+        ui->checkInvertPathFilter->isChecked());
+    m_locateRunner->startSearch(m_currentSearchId, searchText,
+        !ui->checkBoxCase->isChecked(),
+        ui->checkBoxOnlyBasename->isChecked());
     updateExportActions();
 }
 
+void MainWindow::onBatchReady(quint64 searchId, const QVector<FileItem> &items)
+{
+    if (searchId != m_currentSearchId)
+        return;
+    m_pendingResults.append(items);
+    if (m_pendingResults.size() >= m_batchSizeThreshold)
+        flushPendingResults();
+}
+void MainWindow::onWorkerSearchFinished(quint64 searchId, int totalResults)
+{
+    if (searchId != m_currentSearchId)
+        return;
+    m_lastTotalResults = totalResults;
+    m_lastElapsedTimeMs = m_searchTimer.elapsed();
+    endSearch();
+    updateStatusBar();
+}
+
+void MainWindow::setSearchingUi(bool searching)
+{
+    ui->btnSearch->setText(searching ? tr("Searching...") : tr("Search"));
+    ui->btnSearch->setEnabled(!searching);
+    ui->btnStop->setEnabled(searching);
+}
+
+void MainWindow::endSearch()
+{
+    m_flushTimer->stop(); // first: updateStatusBar() relies on it
+    flushPendingResults();
+    m_proxyModel->setDynamicSortFilter(true);
+    setSearchingUi(false);
+    ui->resultsTableView->horizontalHeader()->setSectionsClickable(true);
+    if (m_savedSortColumn >= 0)
+        m_proxyModel->sort(m_savedSortColumn, m_savedSortOrder); updateExportActions();
+}
+
+void MainWindow::abortSearch()
+{
+    m_metadataWorker->setActiveSearchId(++m_currentSearchId);
+    endSearch();
+    m_lastTotalResults = m_resultsModel->rowCount();
+    m_lastElapsedTimeMs = m_searchTimer.isValid() ? m_searchTimer.elapsed() : 0;
+}
+
+void MainWindow::stopSearch()
+{
+    m_locateRunner->cancelSearch();
+    abortSearch();
+    ui->statusbar->showMessage(tr("Search stopped"));
+}
+
+void MainWindow::onErrorOccurred(const QString &errorMessage)
+{
+    abortSearch();
+    ui->statusbar->showMessage(errorMessage);
+}
+
+/*
 // cleanPath because cleaned by worker
 void MainWindow::onResultFound(const QString &filePath)
 {
@@ -348,6 +439,7 @@ void MainWindow::onResultFound(const QString &filePath)
     // Accumula il risultato invece di fare l'inserimento diretto nel modello
     m_pendingResults.append(item);
 }
+*/
 
 // void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 // {
@@ -356,6 +448,7 @@ void MainWindow::onResultFound(const QString &filePath)
 // updateStatusBar();
 // }
 
+/*
 void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
 {
     // 1. Ferma il timer del buffer
@@ -370,6 +463,7 @@ void MainWindow::onSearchFinished(int totalResults, qint64 elapsedTimeMs)
     // 5. Aggiorna la statusbar
     updateStatusBar();
 }
+*/
 
 void MainWindow::updateStatusBar()
 {
@@ -409,11 +503,7 @@ void MainWindow::updateStatusBar()
     updateExportActions();
 }
 
-void MainWindow::onErrorOccurred(const QString &errorMessage)
-{
-    ui->statusbar->showMessage(errorMessage);
-}
-
+/*
 void MainWindow::onSearchStateChanged(bool isRunning)
 {
     if (isRunning)
@@ -432,6 +522,7 @@ void MainWindow::onSearchStateChanged(bool isRunning)
         m_flushTimer->stop();
     }
 }
+*/
 
 void MainWindow::loadSettings()
 {
@@ -949,7 +1040,7 @@ void MainWindow::onActionShowInFileManagerTriggered()
 void MainWindow::on_actionExit_triggered()
 {
     close();
-    //qApp->exit();
+    // qApp->exit();
 }
 
 
@@ -962,7 +1053,7 @@ void MainWindow::on_actionUpdate_database_triggered()
 {
     // Disable the action while running to avoid double clicks
     ui->actionUpdate_database->setEnabled(false);
-    //ui->statusbar->showMessage(tr("Updating database..."));
+    // ui->statusbar->showMessage(tr("Updating database..."));
     m_updateProcess = new QProcess(this);
     connect(m_updateProcess, &QProcess::finished,
         this, &MainWindow::onUpdateDatabaseFinished);
@@ -1009,7 +1100,8 @@ void MainWindow::onUpdateDatabaseError(QProcess::ProcessError error)
     ui->statusbar->showMessage(tr("Error starting update process."), 30000);
     QMessageBox::critical(this, tr("Update database"),
         tr("Unable to start 'pkexec'. Please ensure 'polkit' "
-            "is installed and configured.\n\nDetails: %1").arg(details));
+            "is installed and configured.\n\nDetails: %1")
+        .arg(details));
 }
 
 void MainWindow::cleanupUpdateProcess()
@@ -1193,6 +1285,7 @@ void MainWindow::on_actionAbout_QLocate_triggered()
     aboutDlg.exec();
 }
 
+/*
 // Callback che riceve il singolo risultato dal worker/ricerca
 void MainWindow::onSearchResultFound(const FileItem &item)
 {
@@ -1204,6 +1297,7 @@ void MainWindow::onSearchResultFound(const FileItem &item)
         flushPendingResults();
     }
 }
+*/
 
 // Scarica il buffer temporaneo nel modello
 void MainWindow::flushPendingResults()
@@ -1421,8 +1515,9 @@ void MainWindow::applyHistoryToCombo(QComboBox *combo, const QStringList &histor
 void MainWindow::onActionInitializeTriggered()
 {
     qDebug() << __PRETTY_FUNCTION__;
-    ui->btnStop->click();
-    m_flushTimer->stop();
+    // ui->btnStop->click();
+    // m_flushTimer->stop();
+    stopSearch();
     m_pendingResults.clear();
     m_resultsModel->clear();
     m_lastTotalResults = 0;

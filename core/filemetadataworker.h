@@ -28,7 +28,7 @@ signals:
 
 private:
     bool buildFileItem(const QString &path, FileItem &item);
-
+    QString fileTypeDescription(const QString &fileName, const QString &extension);
     std::atomic<quint64> m_activeSearchId{0};
     quint64 m_countedSearchId{0};
     int m_itemCount{0};
