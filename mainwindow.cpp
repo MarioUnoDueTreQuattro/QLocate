@@ -299,7 +299,7 @@ void MainWindow::onResultFound(const QString &filePath)
     const QFileInfo fileInfo(filePath);
     if (!fileInfo.exists())
     {
-        qDebug() << "Attenzione: Il file non esiste o non è accessibile:" << filePath;
+        qDebug() << "File not found or inaccessible:" << filePath;
         return;
     }
     FileItem item;

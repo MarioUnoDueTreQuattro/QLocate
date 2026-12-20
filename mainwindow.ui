@@ -48,7 +48,22 @@
                 </size>
                </property>
                <property name="toolTip">
-                <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Search terms, one or more terms.&lt;/p&gt;&lt;p&gt;Examples:&lt;br&gt;- &amp;quot;bashrc&amp;quot;&lt;br&gt;- &amp;quot;.txt project report&amp;quot;&lt;br&gt;- &amp;quot;.wav kick&amp;quot;&lt;/p&gt;&lt;p&gt;Search terms are space-separated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                <string>&lt;html&gt;
+&lt;head&gt;
+&lt;meta http-equiv=&quot;content-type&quot; content=&quot;text/html; charset=UTF-8&quot;&gt;
+&lt;title&gt;&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;p&gt;Search terms, one or more terms.&lt;/p&gt;
+&lt;p&gt;Examples:&lt;/p&gt;
+&lt;strong&gt;bashrc&lt;/strong&gt;&lt;br&gt;
+&lt;strong&gt;.txt project report&lt;/strong&gt;&lt;br&gt;
+&lt;strong&gt;.wav kick&lt;/strong&gt;
+&lt;p&gt;Search terms are space-separated.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+
+</string>
                </property>
                <property name="editable">
                 <bool>true</bool>
@@ -192,7 +207,11 @@
               </size>
              </property>
              <property name="toolTip">
-              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;First level filter, filter results received by locate&lt;br&gt;or exclude if &amp;quot;Exclude&amp;quot; checkbox is checked (invert filter)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;First level filter.&lt;/p&gt;
+&lt;p&gt;Filter results received by locate&lt;br&gt;
+       or exclude results if &quot;Exclude&quot; checkbox is checked (invert filter)
+    &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;
+</string>
              </property>
              <property name="editable">
               <bool>true</bool>
