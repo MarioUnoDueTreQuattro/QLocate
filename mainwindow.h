@@ -90,6 +90,7 @@ private:
     QHeaderView *m_header;
     QLabel *m_dbStatusLabel;
     QProgressBar *m_dbProgressBar;
+    bool m_systemdSubscribed = false;
     void setupSystemdMonitor();
     void setUpdatingState(bool isUpdating);
     void updateDbTimestamp();

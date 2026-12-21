@@ -48,6 +48,8 @@ void SettingsDialog::setupDialog()
     ui->spinBoxBatchSizeThreshold->setValue(settingsMgr->value("batchSizeThreshold", 2000).toInt());
     const bool showToolTips = settingsMgr->value("showToolTips", true).toBool();
     ui->checkTooltips->setChecked(showToolTips);
+    const bool followSymlinks = settingsMgr->value("followSymlinks", false).toBool();
+    ui->checkBoxFollowSymlinks->setChecked(followSymlinks);
 }
 
 void SettingsDialog::saveSettings()
@@ -58,10 +60,11 @@ void SettingsDialog::saveSettings()
     settingsMgr->setValue(QStringLiteral("Export/UseFormattedSize"), ui->checkBoxRawSize->isChecked());
     settingsMgr->setValue(QStringLiteral("ConfirmDelete"), ui->checkConfirmDelete->isChecked());
     settingsMgr->setValue(QStringLiteral("ConfirmTrash"), ui->checkConfirmTrash->isChecked());
-    settingsMgr->setValue(QStringLiteral("maxHistorySize"),ui->spinBoxHistoryLimit->value());
-    settingsMgr->setValue(QStringLiteral("flushIntervalMillisecs"),ui->spinBoxFlushIntervalMillisecs->value());
-    settingsMgr->setValue(QStringLiteral("batchSizeThreshold"),ui->spinBoxBatchSizeThreshold->value());
+    settingsMgr->setValue(QStringLiteral("maxHistorySize"), ui->spinBoxHistoryLimit->value());
+    settingsMgr->setValue(QStringLiteral("flushIntervalMillisecs"), ui->spinBoxFlushIntervalMillisecs->value());
+    settingsMgr->setValue(QStringLiteral("batchSizeThreshold"), ui->spinBoxBatchSizeThreshold->value());
     settingsMgr->setValue("showToolTips", ui->checkTooltips->isChecked());
+    settingsMgr->setValue("followSymlinks", ui->checkBoxFollowSymlinks->isChecked());
     settingsMgr->sync();
 }
 

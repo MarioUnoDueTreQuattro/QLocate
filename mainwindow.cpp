@@ -110,6 +110,21 @@ MainWindow::~MainWindow()
     m_locateRunner->cancelSearch();
     m_workerThread->quit();
     m_workerThread->wait();
+    if (m_systemdSubscribed)
+    {
+        QDBusConnection systemBus = QDBusConnection::systemBus();
+        if (systemBus.isConnected())
+        {
+            QDBusMessage msg = QDBusMessage::createMethodCall(
+                    QStringLiteral("org.freedesktop.systemd1"),
+                    QStringLiteral("/org/freedesktop/systemd1"),
+                    QStringLiteral("org.freedesktop.systemd1.Manager"),
+                    QStringLiteral("Unsubscribe"));
+            msg.setAutoStartService(false);
+            systemBus.send(msg);
+        }
+        m_systemdSubscribed = false;
+    }
     delete ui;
 }
 
@@ -1001,11 +1016,19 @@ void MainWindow::onActionShowInFileManagerTriggered()
     const QString path = m_resultsModel->index(row, ColumnIndex::Path).data(Qt::DisplayRole).toString();
     const QString fullPath = QDir(path).filePath(filename);
     QFileInfo fileInfo(fullPath);
-    if (!fileInfo.exists())
+    if (!fileInfo.exists() && !fileInfo.isSymLink())
     {
         return;
     }
-    const QString canonicalPath = fileInfo.canonicalFilePath();
+    const bool followSymlinks = settings->value("followSymlinks", false).toBool();
+    QString targetPath = followSymlinks ? fileInfo.canonicalFilePath() : fileInfo.absoluteFilePath();
+    if (targetPath.isEmpty())
+    {
+        targetPath = fileInfo.absoluteFilePath();
+    }
+    // QString canonicalPath;
+    // if (followSymlinks) canonicalPath = fileInfo.canonicalFilePath();
+    // else canonicalPath = fileInfo.absoluteFilePath();
     const QString desktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower();
     const bool isKde = desktop.contains("kde") || desktop.contains("plasma");
     // QSettings settings;
@@ -1018,7 +1041,7 @@ void MainWindow::onActionShowInFileManagerTriggered()
                 QStringLiteral("/org/freedesktop/FileManager1"),
                 QStringLiteral("org.freedesktop.FileManager1"),
                 QStringLiteral("ShowItems"));
-        const QStringList uriList = {QUrl::fromLocalFile(canonicalPath).toString()};
+        const QStringList uriList = {QUrl::fromLocalFile(targetPath).toString()};
         message << uriList << QStringLiteral(""); // Empty startup ID
         QDBusMessage response = QDBusConnection::sessionBus().call(message);
         // If D-Bus call succeeded, we are done
@@ -1029,7 +1052,7 @@ void MainWindow::onActionShowInFileManagerTriggered()
     }
     // 2. Secondary fallback: Launch Dolphin directly with --select flag
     QStringList args;
-    args << QStringLiteral("--select") << canonicalPath;
+    args << QStringLiteral("--select") << targetPath;
     if (!QProcess::startDetached(QStringLiteral("dolphin"), args))
     {
         // 3. Final fallback: Open parent directory via default application
@@ -1588,11 +1611,30 @@ void MainWindow::setupSystemdMonitor()
     const QString propsInterface = "org.freedesktop.DBus.Properties";
     QDBusConnection systemBus = QDBusConnection::systemBus();
     // systemd emits unit signals only if at least one client has subscribed
-    QDBusInterface managerIface(serviceName,
-        "/org/freedesktop/systemd1",
-        "org.freedesktop.systemd1.Manager",
-        systemBus);
-    managerIface.call("Subscribe");
+    // QDBusInterface managerIface(serviceName,
+    // "/org/freedesktop/systemd1",
+    // "org.freedesktop.systemd1.Manager",
+    // systemBus);
+    if (systemBus.isConnected())
+    {
+        QDBusInterface managerIface(serviceName,
+            QStringLiteral("/org/freedesktop/systemd1"),
+            QStringLiteral("org.freedesktop.systemd1.Manager"),
+            systemBus);
+        if (managerIface.isValid())
+        {
+            QDBusReply<void> subReply = managerIface.call(QStringLiteral("Subscribe"));
+            if (subReply.isValid())
+            {
+                m_systemdSubscribed = true;
+            }
+            else if (subReply.error().name() != QStringLiteral("org.freedesktop.systemd1.AlreadySubscribed"))
+            {
+                qWarning() << "systemd Subscribe failed:" << subReply.error().message();
+            }
+        }
+    }
+    //managerIface.call("Subscribe");
     // Listen for state changes before reading the current state, so none is missed
     systemBus.connect(serviceName,
         unitPath,
